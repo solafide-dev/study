@@ -55,7 +55,7 @@ def read_verses(
     path: Path,
     columns: dict,
     *,
-    long_form: Callable[[str], str] | None = None,
+    long_form: Callable[[str, str], str] | None = None,
     spell: Callable[[str], str] | None = None,
 ) -> Iterator[RawVerse]:
     """Yield each verse of the table, with its words in the table's (English) order.
@@ -121,7 +121,7 @@ def _word(row, c, word, language, long_form, spell) -> dict:
     short = row[c["parse_short"]].strip()
     long_ = row[c["parse_long"]].strip() if c["parse_long"] is not None else ""
     if not long_ and short and long_form:
-        long_ = long_form(short)
+        long_ = long_form(short, key)
     if spell:
         translit = spell(word)
     out = {"o": 0, "w": word}

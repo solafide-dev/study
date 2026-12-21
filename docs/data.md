@@ -93,7 +93,7 @@ MSB's English. It has the MSB's own chapters and verses, so `msb/romans/14.json`
 `msb/romans/16.json` has 24.
 
 The MSB table gives only a short form code, in a different style from the BSB's (`N-NSM`, where the BSB
-writes `N-NMS`). `pl` is written out from that code, and `tr` is spelled from the Greek in the BSB's way.
+writes `N-NMS`). `pl` is written out from that code so that it reads as the BSB's does for the same form (`Noun - Nominative Masculine Singular`), and `tr` is spelled from the Greek in the BSB's way.
 
 ## `word/<key>.json` and `word/<key>.<page>.json`
 
