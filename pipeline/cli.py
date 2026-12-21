@@ -16,6 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--base", default="", help="base path the site is served from, for example /study")
     build.add_argument("--sample", action="store_true", help="no downloads: use fixtures/data/")
     build.add_argument("--out", default=str(ROOT / "dist"), help="where to write the site (default dist/)")
+    build.add_argument("--web", default=str(ROOT / "web"), help="folder with the page templates (default web/)")
     commands.add_parser("check", help="compare the verse text put together from the words with the publisher's text")
     args = parser.parse_args(argv)
     try:
@@ -25,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
             base = args.base.rstrip("/")
             if base and not base.startswith("/"):
                 base = "/" + base
-            run(Path(args.out), base, args.sample)
+            run(Path(args.out), base, args.sample, Path(args.web))
         else:
             from .check import run
 

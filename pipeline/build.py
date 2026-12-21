@@ -17,16 +17,21 @@ from .tables import RawVerse, read_verses
 from .util import book_slug, split_ref, write_json
 from .words import WordIndex
 
-NEW_TESTAMENT_FROM = 39  # the first 39 books are the Old Testament
+NEW_TESTAMENT = {
+    "Matthew", "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians", "2 Corinthians", "Galatians",
+    "Ephesians", "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy", "2 Timothy",
+    "Titus", "Philemon", "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude",
+    "Revelation",
+}
 MAX_CROSS_REFERENCES = 20
 
 
-def build(out: Path, base: str = "", sample: bool = False) -> None:
+def build(out: Path, base: str = "", sample: bool = False, web: Path | None = None) -> None:
     started = time.time()
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    pages = Pages(ROOT / "web", out, base)
+    pages = Pages(web or ROOT / "web", out, base)
     if sample:
         _build_sample(out, pages)
     else:
@@ -100,7 +105,7 @@ def _build_full(out: Path, pages: Pages) -> None:
                 current["verses"] = _verse_counts(current)
                 pages.book(current)
             current = {
-                "slug": book_slug(name), "name": name, "t": "OT" if len(books) < NEW_TESTAMENT_FROM else "NT",
+                "slug": book_slug(name), "name": name, "t": "NT" if name in NEW_TESTAMENT else "OT",
                 "verses": [], "_counts": {},
             }
             books.append(current)
@@ -117,14 +122,13 @@ def _build_full(out: Path, pages: Pages) -> None:
 
     books_out = [{"slug": b["slug"], "name": b["name"], "t": b["t"], "verses": b["verses"]} for b in books]
     write_json(data / "books.json", books_out)
-    _write_msb(data, books)
+    _write_msb(data)
     _write_words(data, index, lexicon, pages)
     print(f"Chapters: {chapters_written}. Strong's numbers: {len(index.uses)}.")
 
 
-def _write_msb(data: Path, books: list[dict]) -> None:
+def _write_msb(data: Path) -> None:
     """The MSB chapters from the MSB table, in the MSB's own verses (it puts the doxology at Romans 14:24-26)."""
-    slugs = {b["name"]: b["slug"] for b in books}
     current: tuple[str, int] | None = None
     verses: list[dict] = []
 
@@ -132,8 +136,8 @@ def _write_msb(data: Path, books: list[dict]) -> None:
         if current:
             name, number = current
             write_json(
-                data / "msb" / slugs[name] / f"{number}.json",
-                {"book": name, "slug": slugs[name], "chapter": number, "verses": verses},
+                data / "msb" / book_slug(name) / f"{number}.json",
+                {"book": name, "slug": book_slug(name), "chapter": number, "verses": verses},
             )
 
     for raw in read_verses(msb_tables.path(), msb_tables.COLUMNS, long_form=long_form, spell=spell):
