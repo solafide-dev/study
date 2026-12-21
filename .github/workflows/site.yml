@@ -1,0 +1,54 @@
+name: Build and publish the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
+      # The source files are large and do not change often. A changed source file stops the build.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache
+            !.cache/build
+          key: sources-${{ hashFiles('pipeline/sources/*.py', 'pipeline/fetch.py') }}
+      - name: Test
+        run: |
+          uv run pytest -q
+          node --test tests/web/
+      - name: Build
+        run: uv run python -m pipeline build --base "${{ steps.pages.outputs.base_path }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
