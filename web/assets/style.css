@@ -334,3 +334,17 @@ body.home .top .find { display: none; }
 @media (pointer: coarse) { .keyhint { display: none; } }
 table.g tr.sec h2.sec { margin: 0; font-size: 1.05rem; }
 @media (max-width: 420px) { .res .ref { flex-basis: 100%; } }
+
+/* the sources table: one block for each source on a phone */
+table.sources { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
+table.sources th, table.sources td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--border); }
+table.sources thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-top: 0; }
+@media (max-width: 640px) {
+  table.sources thead { position: absolute; left: -999px; }
+  table.sources tr, table.sources th, table.sources td { display: block; }
+  table.sources tr { border-top: 1px solid var(--border); }
+  table.sources th, table.sources td { border-top: 0; padding: 6px 12px; }
+  table.sources td:last-child { padding-bottom: 12px; color: var(--muted); }
+}
+table.sources th, table.sources td { overflow-wrap: anywhere; }
+@media (max-width: 640px) { table.sources { table-layout: fixed; } table.sources tr, table.sources th, table.sources td { max-width: 100%; } }

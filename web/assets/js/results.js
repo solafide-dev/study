@@ -306,6 +306,7 @@ async function paintPhrase() {
 // ---- the page ------------------------------------------------------------------------------------
 
 async function run() {
+  if (query) document.title = `${query} · Search · Study`;
   state.books = await getBooks();
   if (!state.books) {
     app.innerHTML = `<h1>Search</h1><p class="note">The search data could not be loaded.</p>`;
