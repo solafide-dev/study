@@ -10,7 +10,7 @@ from pathlib import Path
 from . import steps
 from .fetch import ROOT
 from .pages import Pages
-from .robinson import long_form
+from .robinson import BsbNames, make_long_form
 from .greek import spell
 from .sources import blb_text, bsb_tables, bsb_text, msb_tables, msb_text
 from .tables import RawVerse, read_verses
@@ -84,6 +84,7 @@ def _build_full(out: Path, pages: Pages) -> None:
     xrefs = steps.load(steps.XREFS, "cross-references")
     texts = _texts()
     index = WordIndex()
+    bsb_forms = BsbNames()
     books: list[dict] = []
     chapters_written = 0
 
@@ -116,18 +117,19 @@ def _build_full(out: Path, pages: Pages) -> None:
         current["_counts"][chapter_no] = max(current["_counts"].get(chapter_no, 0), verse_no)
         verses.append(_verse(raw, verse_no, texts, xrefs))
         index.add_verse(raw.ref, raw.words)
+        bsb_forms.add(raw.words)
     finish_chapter(current, number, verses)
     current["verses"] = _verse_counts(current)
     pages.book(current)
 
     books_out = [{"slug": b["slug"], "name": b["name"], "t": b["t"], "verses": b["verses"]} for b in books]
     write_json(data / "books.json", books_out)
-    _write_msb(data)
+    _write_msb(data, make_long_form(bsb_forms.names()))
     _write_words(data, index, lexicon, pages)
     print(f"Chapters: {chapters_written}. Strong's numbers: {len(index.uses)}.")
 
 
-def _write_msb(data: Path) -> None:
+def _write_msb(data: Path, long_form) -> None:
     """The MSB chapters from the MSB table, in the MSB's own verses (it puts the doxology at Romans 14:24-26)."""
     current: tuple[str, int] | None = None
     verses: list[dict] = []

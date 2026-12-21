@@ -77,3 +77,33 @@ def test_every_word_file_in_the_sample_matches(real):
         if summary and data["n"] > 4000:
             continue  # the sample keeps only the first two pages of these
         assert load(real / "word" / path.name) == data, path.name
+
+
+def test_msb_long_forms_read_as_the_bsbs_do(real):
+    """Where the BSB and the MSB have the same Greek word with the same Strong's number in a verse, the MSB's
+    long form is the BSB's for nearly all of them, and where it is not the two disagree about the grammar,
+    never about how it is written."""
+    aligned = exact = same_words_other_order = 0
+    for msb_path in sorted((real / "msb").glob("*/*.json")):
+        bsb_path = real / "ch" / msb_path.parent.name / msb_path.name
+        if not bsb_path.exists():
+            continue
+        bsb_verses = {v["v"]: v for v in load(bsb_path)["verses"]}
+        for verse in load(msb_path)["verses"]:
+            pool = {}
+            for w in bsb_verses.get(verse["v"], {"w": []})["w"]:
+                if w.get("k", "").startswith("G"):
+                    pool.setdefault((w["w"], w["k"]), []).append(w)
+            for w in verse["w"]:
+                match = pool.get((w["w"], w.get("k")))
+                if not match:
+                    continue
+                theirs = match.pop(0)["pl"]
+                aligned += 1
+                if w["pl"] == theirs:
+                    exact += 1
+                elif sorted(w["pl"].replace(" - ", " ").split()) == sorted(theirs.replace(" - ", " ").split()):
+                    same_words_other_order += 1
+    assert aligned > 100_000
+    assert same_words_other_order == 0
+    assert exact / aligned > 0.975

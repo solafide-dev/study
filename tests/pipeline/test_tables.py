@@ -1,6 +1,6 @@
 from pipeline import tables
 from pipeline.greek import spell
-from pipeline.robinson import long_form
+from pipeline.robinson import BsbNames, long_form, make_long_form
 from pipeline.sources import bsb_tables, msb_tables
 
 
@@ -69,7 +69,7 @@ def test_clean_cell():
 
 def test_msb_table_is_read_with_its_own_columns(msb_table):
     verses = list(
-        tables.read_verses(msb_table, msb_tables.COLUMNS, long_form=long_form, spell=spell)
+        tables.read_verses(msb_table, msb_tables.COLUMNS, long_form=make_long_form(), spell=spell)
     )
     assert [v.ref for v in verses] == ["John 1:1", "Matthew 23:14"]
     john = verses[0].words
@@ -77,13 +77,13 @@ def test_msb_table_is_read_with_its_own_columns(msb_table):
     assert [w["o"] for w in john] == [1, 3, 2]
     # The MSB gives only a short code; the long form is written out, and the sound is spelled from the Greek.
     assert john[1]["ps"] == "N-NSM"
-    assert john[1]["pl"] == "Noun - Nominative Singular Masculine"
+    assert john[1]["pl"] == "Noun - Nominative Masculine Singular"
     assert john[1]["tr"] == "Logos"
     assert john[2]["tr"] == "archē"
 
 
 def test_the_shifted_msb_row_has_no_key_and_no_note_for_a_sound(msb_table):
-    woe = list(tables.read_verses(msb_table, msb_tables.COLUMNS, long_form=long_form, spell=spell))[1].words[0]
+    woe = list(tables.read_verses(msb_table, msb_tables.COLUMNS, long_form=make_long_form(), spell=spell))[1].words[0]
     assert "k" not in woe
     assert woe["tr"] == "Ouai"
 
@@ -98,11 +98,48 @@ def test_greek_sounds():
     assert spell("κατ’") == "kat’"
 
 
-def test_long_forms_of_short_codes():
+def test_long_forms_read_as_the_bsbs_do():
     assert long_form("CONJ") == "Conjunction"
-    assert long_form("T-NSM") == "Article - Nominative Singular Masculine"
+    assert long_form("T-NSM") == "Article - Nominative Masculine Singular"
+    assert long_form("N-GSF") == "Noun - Genitive Feminine Singular"
+    assert long_form("A-NPN") == "Adjective - Nominative Neuter Plural"
+    assert long_form("A-NSM-C") == "Adjective - Nominative Masculine Singular - Comparative"
     assert long_form("V-PAI-3S") == "Verb - Present Indicative Active - 3rd Person Singular"
-    assert long_form("V-PAP-NSM") == "Verb - Present Participle Active - Nominative Singular Masculine"
-    assert long_form("N-PRI") == "Noun - Proper Noun, Indeclinable"
+    assert long_form("V-2AAI-3S") == "Verb - Aorist Indicative Active - 3rd Person Singular"
+    assert long_form("V-PAP-NSM") == "Verb - Present Participle Active - Nominative Masculine Singular"
+    assert long_form("V-AAN") == "Verb - Aorist Infinitive Active"
+    assert long_form("V-AAM-2P") == "Verb - Aorist Imperative Active - 2nd Person Plural"
+    # present, imperfect, perfect: the passive looks like the middle; aorist and future: it does not
+    assert long_form("V-PPI-3S") == "Verb - Present Indicative Middle or Passive - 3rd Person Singular"
+    assert long_form("V-PNI-3S") == "Verb - Present Indicative Middle or Passive - 3rd Person Singular"
+    assert long_form("V-RPP-NSM") == "Verb - Perfect Participle Middle or Passive - Nominative Masculine Singular"
+    assert long_form("V-API-3S") == "Verb - Aorist Indicative Passive - 3rd Person Singular"
+    assert long_form("V-ADI-3S") == "Verb - Aorist Indicative Middle - 3rd Person Singular"
+    assert long_form("V-FPI-3S") == "Verb - Future Indicative Passive - 3rd Person Singular"
+    # pronouns: case, gender, person, number; no gender for the first and second person
+    assert long_form("P-GSM") == "Personal / Possessive Pronoun - Genitive Masculine 3rd Person Singular"
+    assert long_form("P-1GS") == "Personal / Possessive Pronoun - Genitive 1st Person Singular"
+    assert long_form("P-2DP") == "Personal / Possessive Pronoun - Dative 2nd Person Plural"
+    assert long_form("F-3ASM") == "Reflexive Pronoun - Accusative Masculine 3rd Person Singular"
+    assert long_form("S-1SASF") == "Personal / Possessive Pronoun - Accusative Feminine 1st Person Singular"
+    assert long_form("R-NSM") == "Personal / Relative Pronoun - Nominative Masculine Singular"
+    assert long_form("X-NSM") == "Interrogative / Indefinite Pronoun - Nominative Masculine Singular"
+    assert long_form("D-ASN") == "Demonstrative Pronoun - Accusative Neuter Singular"
+    assert long_form("C-APM") == "Personal / Reciprocal Pronoun - Accusative Masculine Plural"
+    assert long_form("PRT-N") == "Adverb"
+    assert long_form("COND") == "Conjunction"
+    assert long_form("ADV-S") == "Adverb - Superlative"
+    assert long_form("N-PRI") == "Noun - Proper Noun, Indeclinable"  # the BSB gives a case from the verse
     assert long_form("") == ""
     assert long_form("QQQ") == "QQQ"  # not known: left as it is
+
+
+def test_words_that_do_not_change_are_named_as_the_bsb_names_them():
+    names = BsbNames()
+    names.add([{"k": "G1063", "pl": "Conjunction"}, {"k": "G3303", "pl": "Particle"}, {"k": "G3056", "pl": "Noun - Nominative Masculine Singular"}])
+    long_form_of = make_long_form(names.names())
+    assert long_form_of("PRT", "G1063") == "Conjunction"
+    assert long_form_of("PRT", "G3303") == "Particle"
+    assert long_form_of("PRT", "G9999") == "Particle"  # the BSB has no word with that number
+    assert long_form_of("CONJ", "G1063") == "Conjunction"
+    assert long_form_of("N-NSM", "G3056") == "Noun - Nominative Masculine Singular"

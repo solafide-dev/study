@@ -201,7 +201,7 @@ examples of each: read those alongside this.
 
 The same shape, from the MSB New Testament tables, without `t`, `x` and `xr` (the page takes those from the
 BSB file). The chapters and verses are the MSB's own: Romans 14 has 26 verses and Romans 16 has 24. The long
-form `pl` is written out by the build and `tr` is spelled from the Greek, because the table has neither in
+form `pl` is written out by the build, to read as the BSB's, and `tr` is spelled from the Greek, because the table has neither in
 the BSB's style; `ps` is the table's own short code, which is written differently from the BSB's (see "The
 MSB table").
 
@@ -293,9 +293,24 @@ Read in full (219,716 rows, 140,147 with a word, 7,957 verses). It has the same 
   so there is no `wv`.
 - The two `Parsing` columns are the same short code, in the Robinson style: `N-NSM` (case, number, gender),
   `T-NSM` for the article, `V-PAI-3S`, `V-2AAI-3S`, `CONJ`, `PREP`. The BSB's short codes put gender before
-  number (`N-NMS`, `Art-NMS`). The MSB has no long form, so the build writes it from the code in the BSB's
-  wording (`Noun - Nominative Singular Masculine`) with `pipeline/robinson.py`. All 1,055 codes in the table
-  are written out.
+  number (`N-NMS`, `Art-NMS`). The MSB has no long form, so the build writes it from the code with
+  `pipeline/robinson.py`, in the BSB's words and order for the same form: `Noun - Nominative Masculine
+  Singular`, `Verb - Aorist Indicative Active - 3rd Person Singular`, `Personal / Possessive Pronoun -
+  Genitive Masculine 3rd Person Singular` (no gender for a first or second person). Where the BSB's way is a
+  choice and not just a spelling it is followed: a second aorist is `Aorist`; the passive of the present,
+  imperfect, perfect and pluperfect is `Middle or Passive`, and of the aorist and future `Passive`; a
+  deponent is `Middle`; `PRT-N` and `COND` are `Adverb` and `Conjunction`. The unchanging words the MSB
+  calls `PRT`, `PRT-I`, `ADV`, `ADV-K`, `COND-K` and `CONJ-N` take the name the BSB gives that Strong's
+  number most often (`Particle`, `Conjunction`, `Preposition`, `Adverb`). All 1,055 codes in the table are
+  written out.
+- Checked against the BSB: in the 121,647 places where both tables have the same Greek word with the same
+  Strong's number in a verse, the MSB long form is exactly the BSB's in 119,320 (98.1%). Before the order
+  and wording were matched it was 39,848 (32.8%). In none of the other 2,327 are the same words written in
+  another order; they differ because the two tables analyse the word differently: no case in the MSB code
+  for names and adjectives that do not change (880; the BSB gives a case from the verse), unchanging words
+  named differently (308), voice, tense or mood (249), case, number or gender of a noun or adjective (245),
+  pronouns (240), a comparative or superlative marked by only one table (235) and the article, where the
+  BSB has a vocative the MSB code does not (170).
 - `Translit` is a plain-letter scheme: lower case, no accents or breathings, one letter to each Greek letter
   (`η` is `h`, `ω` is `w`, `χ` is `c`, `θ` is `q`, a final `ς` is `v`): `Ἰησοῦ` is `ihsou`, `γενέσεως` is
   `genesewv`. The BSB writes `Iēsou`, `geneseōs`. The build spells every MSB word from its Greek in the BSB's
