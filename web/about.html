@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-base="{{base}}" data-book="{{book}}" data-chapter="{{chapter}}" data-key="{{key}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Study</title>
+<meta name="description" content="{{description}}">
+<meta name="color-scheme" content="light dark">
+<script src="{{base}}/assets/js/theme-init.js"></script>
+<link rel="stylesheet" href="{{base}}/assets/style.css">
+<link rel="icon" href="{{base}}/assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="about">
+<a class="skip" href="#app">Skip to the page</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="{{base}}/">Study</a>
+    <form class="find" id="find" action="{{base}}/search/" method="get" role="search">
+      <label class="sr" for="q">Search</label>
+      <input id="q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="John 3:16, light, G3056, λόγος">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="links" aria-label="Site">
+      <a href="{{base}}/about/">About</a>
+      <button type="button" id="theme" class="ghost" aria-label="Switch theme"></button>
+    </nav>
+  </div>
+</header>
+<main id="app" class="wrap prose">
+<h1>About Study</h1>
+<p>Study is a free interlinear Bible study tool. You look up a passage or a word and work with the Hebrew, Aramaic or Greek behind the English: each word&rsquo;s form, its Strong&rsquo;s number, every other place it is used, how it is translated elsewhere, cross-references, and other translations of the verse.</p>
+<p>A passage is always shown with its data around it. There is no reading mode, because the words are the point.</p>
+
+<h2>What it does not do</h2>
+<p>There are no accounts, no ads and no tracking. Nothing is loaded from another site while you use it, not even fonts. The only thing kept is your own settings (the view you chose, the theme, the text), and they stay in your browser.</p>
+
+<h2>Open</h2>
+<p>The code is MIT licensed and lives at <a href="https://github.com/solafide-dev/study">github.com/solafide-dev/study</a>. Study is a <a href="https://solafide.dev">Sola Fide</a> project. The data files the site reads are plain JSON, and they are described in the repository so anyone can use them.</p>
+<p>Only public-domain or openly licensed data goes in. Public domain and CC0 are in; CC BY is in, with credit. Each source&rsquo;s license is read at the source.</p>
+
+<h2 id="sources">Sources and licenses</h2>
+<div class="tablewrap"><table class="sources">
+<thead><tr><th scope="col">What</th><th scope="col">Where it comes from</th><th scope="col">License</th></tr></thead>
+<tbody id="source-rows">
+<tr><th scope="row">Berean Standard Bible (BSB) translation tables</th><td>The word-by-word tables behind the interlinear: the Hebrew, Aramaic or Greek, how it sounds, its form, its Strong&rsquo;s number and the BSB&rsquo;s wording. Also the section headings, footnotes and cross-references. <a href="https://bereanbible.com/bsb_tables.tsv">bereanbible.com</a></td><td>Public domain. <a href="https://berean.bible/terms.htm">berean.bible/terms.htm</a></td></tr>
+<tr><th scope="row">Majority Standard Bible (MSB) New Testament tables</th><td>The second interlinear text, for the New Testament. <a href="https://majoritybible.com/msb_nt_tables.tsv">majoritybible.com</a></td><td>Public domain. <a href="https://berean.bible/terms.htm">berean.bible/terms.htm</a></td></tr>
+<tr><th scope="row">Majority Standard Bible (MSB) text</th><td>The verses in the MSB. <a href="https://majoritybible.com/msb.txt">majoritybible.com</a></td><td>Public domain. <a href="https://berean.bible/terms.htm">berean.bible/terms.htm</a></td></tr>
+<tr><th scope="row">Berean Literal Bible (BLB) text</th><td>The verses in the BLB. <a href="https://literalbible.com/blb.txt">literalbible.com</a></td><td>Public domain. <a href="https://berean.bible/terms.htm">berean.bible/terms.htm</a></td></tr>
+</tbody></table></div>
+<p class="muted">The Berean site&rsquo;s terms say the BSB was &ldquo;officially dedicated to the public domain as of April 30, 2023&rdquo;, and a later clarification names the translation tables and the files from LiteralBible.com and MajorityBible.com.</p>
+</main>
+<footer class="foot"><div class="foot-in">
+  <span>Study is free and open. No accounts, no ads, no tracking.</span>
+  <span><a href="{{base}}/about/">About and sources</a> · <a href="https://github.com/solafide-dev/study">Code (MIT)</a> · <a href="https://solafide.dev">Sola Fide</a></span>
+</div></footer>
+<script type="module" src="{{base}}/assets/js/site.js"></script>
+</body>
+</html>

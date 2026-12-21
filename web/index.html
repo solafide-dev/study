@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-base="{{base}}" data-book="{{book}}" data-chapter="{{chapter}}" data-key="{{key}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study · Interlinear Bible study</title>
+<meta name="description" content="{{description}}">
+<meta name="color-scheme" content="light dark">
+<script src="{{base}}/assets/js/theme-init.js"></script>
+<link rel="stylesheet" href="{{base}}/assets/style.css">
+<link rel="icon" href="{{base}}/assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="home">
+<a class="skip" href="#app">Skip to the page</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="{{base}}/">Study</a>
+    <form class="find" id="find" action="{{base}}/search/" method="get" role="search">
+      <label class="sr" for="q">Search</label>
+      <input id="q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="John 3:16, light, G3056, λόγος">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="links" aria-label="Site">
+      <a href="{{base}}/about/">About</a>
+      <button type="button" id="theme" class="ghost" aria-label="Switch theme"></button>
+    </nav>
+  </div>
+</header>
+<main id="app" class="wrap home">
+  <section class="hero">
+    <h1>Study the words behind the English</h1>
+    <p class="lede">Look up a passage or a word and work with the Hebrew, Aramaic or Greek: each word&rsquo;s form, its Strong&rsquo;s number, every other place it is used, and how it is translated elsewhere.</p>
+    <form class="bigfind" id="bigfind" action="{{base}}/search/" method="get" role="search">
+      <label class="sr" for="q2">Search</label>
+      <input id="q2" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="John 3:16, light, G3056, λόγος" autofocus>
+      <button type="submit" class="primary">Search</button>
+    </form>
+    <p class="tryit">Try <a data-q="John 1:1-5" href="{{base}}/john/1/#v1-5">John 1:1-5</a>, <a data-q="light" href="{{base}}/search/?q=light">light</a>, <a data-q="G3056" href="{{base}}/word/g3056/">G3056</a>, <a data-q="logos" href="{{base}}/search/?q=logos">logos</a>, <a data-q="Genesis 1" href="{{base}}/genesis/1/">Genesis 1</a>.</p>
+  </section>
+  <section class="card how" aria-labelledby="how">
+    <h2 class="hd" id="how">The one box takes</h2>
+    <div class="res"><span class="ref">John 1:1-5</span><span>a reference, in the ways people type one (<em>jn 3:16</em>, <em>1 cor 13</em>, <em>ps 23</em>): opens the passage</span></div>
+    <div class="res"><span class="ref">G3056</span><span>a Strong&rsquo;s number: opens the word</span></div>
+    <div class="res"><span class="ref">light</span><span>an English word: the Hebrew and Greek words the Berean Standard Bible translates that way, and the verses</span></div>
+    <div class="res"><span class="ref">logos &middot; λόγος</span><span>a Greek or Hebrew word, in its own letters or in English letters; accents and vowel points do not matter</span></div>
+  </section>
+  <section aria-labelledby="books"><h2 class="hd" id="books">The books</h2><div id="booklist" class="booklist"></div></section>
+  <noscript><p class="note">This page needs JavaScript for the word-by-word view. The text above is the passage as plain words.</p></noscript>
+</main>
+<footer class="foot"><div class="foot-in">
+  <span>Study is free and open. No accounts, no ads, no tracking.</span>
+  <span><a href="{{base}}/about/">About and sources</a> · <a href="https://github.com/solafide-dev/study">Code (MIT)</a> · <a href="https://solafide.dev">Sola Fide</a></span>
+</div></footer>
+<script type="module" src="{{base}}/assets/js/home.js"></script>
+</body>
+</html>

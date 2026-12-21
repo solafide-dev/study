@@ -63,6 +63,8 @@ Pretty addresses, all static files, every one ending in `/`:
 | `/<book>/<chapter>/` | A chapter, for example `/john/1/`, `/1-corinthians/13/`, `/psalm/23/`, `/song-of-solomon/2/` |
 | `/<book>/<chapter>/#v16` | That chapter at verse 16 |
 | `/<book>/<chapter>/#v16.3` | Verse 16 with its third word (BSB order, from 1) selected |
+| `/<book>/<chapter>/#v1-5` | Verses 1 to 5 marked; `#v48-end` marks from verse 48 to the end of the chapter |
+| `/<book>/<chapter>/?text=msb#v16.3` | The word is the third of the MSB interlinear. Without `?text=msb`, a word in the address is a BSB word. |
 | `/<book>/` | A book's list of chapters |
 | `/word/g3056/`, `/word/h7225/` | A word |
 | `/search/?q=light` | Search results |
