@@ -18,16 +18,24 @@ from typing import Callable, Iterator
 
 # The cells are HTML in places. `|` stands for a double quote in them.
 _TAG = re.compile(r"<[^>]*>")
+_BLOCK = re.compile(r"<(?:p|br|div)\b[^>]*>|</p>")
+_QUOTES = "”’"
 _VERSE_NUMBER_MARK = re.compile(r"<span class=\|reftext\|>.*?</span>")
 _REF_LINK = re.compile(r"<a [^>]*>(.*?)</a>")
 _SUPPLIED = re.compile(r"[\[\]{}]")
 
 
-def clean(cell: str) -> str:
-    """A cell as plain text: no HTML, a real double quote for `|`, no spaces at the ends."""
+def clean(cell: str, parts: str = "") -> str:
+    """A cell as plain text: no HTML, a real double quote for `|`, no spaces at the ends.
+
+    A heading can have two parts, each in its own paragraph tag: `parts` is what goes between them.
+    """
     cell = _VERSE_NUMBER_MARK.sub("", cell)
+    if parts:
+        cell = _BLOCK.sub(parts, cell)
     cell = _TAG.sub("", cell).replace("|", '"')
-    return html.unescape(cell).strip()
+    cell = html.unescape(cell).strip()
+    return cell.strip(" /") if parts else cell
 
 
 @dataclass
@@ -71,7 +79,7 @@ def _verse(rows: list[list[str]], c: dict, long_form, spell) -> RawVerse:
     for row in rows:
         if row[c["verse_id"]]:
             verse.ref = row[c["verse_id"]].strip()
-        heading = clean(row[c["hdg"]])
+        heading = clean(row[c["hdg"]], " / ")
         if heading and not verse.hdg:
             verse.hdg = heading
         if row[c["crossref"]] and not verse.xr:
@@ -125,12 +133,20 @@ def _word(row, c, word, language, long_form, spell) -> dict:
     out["pl"] = long_
     if key:
         out["k"] = key
-    out["en"] = clean(row[c["en"]])
+    wording = clean(row[c["en"]])
+    # What closes after the word is in the `endQ` column and then the `End text` column. A bracketed `[’’]`
+    # there is a quote the published text leaves out. In two places `End text` holds more of the English
+    # wording instead; that goes with the wording.
+    ending = clean(row[c["end_text"]]).replace("[’’]", "")
+    if any(ch.isalpha() for ch in ending):
+        wording = f"{wording} {ending}".strip()
+        ending = ""
+    out["en"] = wording
     out["p"] = clean(row[c["pnc"]])
     bq = _SUPPLIED.sub("", clean(row[c["begq"]]))
     if bq:
         out["bq"] = bq
-    eq = _SUPPLIED.sub("", clean(row[c["endq"]]))
+    eq = (clean(row[c["endq"]]) + ending).strip()
     if eq:
         out["eq"] = eq
     if language == "Aramaic":

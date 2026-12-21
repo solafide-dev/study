@@ -19,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--web", default=str(ROOT / "web"), help="folder with the page templates (default web/)")
     commands.add_parser("check", help="compare the verse text put together from the words with the publisher's text")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")  # verse text can be printed on a console that is not UTF-8
     try:
         if args.command == "build":
             from .build import build as run

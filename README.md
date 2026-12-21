@@ -20,3 +20,15 @@ uv run python -m pipeline build
 ```
 
 `docs/design.md` says how it is put together.
+
+Options: `--base /study` builds for a site served from a sub-path, `--out DIR` writes somewhere other than
+`dist/`, and `--sample` builds from the small sample in `fixtures/data/` with no downloads. A full build takes
+under a minute and downloads the sources into `.cache/` the first time.
+
+```sh
+uv run python -m pipeline build --sample   # the sample only, no downloads
+uv run python -m pipeline check            # how the verse text built from the words compares with the publisher's
+uv run pytest                              # the tests
+```
+
+The data files are written up in [`docs/data.md`](docs/data.md).
