@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Search</title><style>
+.mk{font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,#171717);font-size:13px;line-height:1.4}
+.mk *{box-sizing:border-box}
+.mk button{font:inherit;color:inherit;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);background:var(--card,#fff);color:var(--card-foreground,#171717);margin-bottom:12px}
+.brand{font-weight:700;letter-spacing:.02em;margin-right:4px}
+.look{flex:1;min-width:150px;padding:7px 10px;border:1px solid var(--input,#ccc);border-radius:var(--radius,8px);background:var(--background,#fff);color:var(--muted-foreground,#666)}
+.look b{color:var(--foreground,#171717);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);overflow:hidden}
+.seg button{border:0;background:transparent;padding:6px 10px;border-right:1px solid var(--border,#ddd)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--primary,#171717);color:var(--primary-foreground,#fff)}
+.hd{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground,#666);margin:0 0 6px}
+.sec{font-weight:700;font-size:15px;margin:2px 0 10px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+@media(max-width:620px){.desk{grid-template-columns:1fr}}
+.vs{display:flex;gap:8px;margin-bottom:14px}
+.vn{flex:none;width:30px;height:24px;border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);background:var(--secondary,#f3f3f3);color:var(--secondary-foreground,#171717);font-weight:700;font-size:12px}
+.vn.on{background:var(--primary,#171717);color:var(--primary-foreground,#fff)}
+.strip{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.strip.rtl{direction:rtl}
+.w{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 7px;border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);background:var(--card,#fff);color:var(--card-foreground,#171717);direction:ltr;min-width:44px}
+.w .o{font-family:"SBL Greek","Gentium Plus","Times New Roman",serif;font-size:18px;line-height:1.3}
+.w .o.he{font-family:"SBL Hebrew","Ezra SIL","Times New Roman",serif;font-size:21px;direction:rtl}
+.w .t{font-style:italic;color:var(--muted-foreground,#666);font-size:11px}
+.w .p{font-family:var(--font-mono,monospace);font-size:10px;color:var(--muted-foreground,#666)}
+.w .s{font-family:var(--font-mono,monospace);font-size:10px;color:var(--chart-1,#2563eb)}
+.w .e{font-weight:600;font-size:13px;margin-top:2px}
+.w.same{background:var(--accent,#eef2ff);color:var(--accent-foreground,#171717)}
+.w.sel{outline:2px solid var(--ring,#2563eb);outline-offset:1px;background:var(--accent,#eef2ff);color:var(--accent-foreground,#171717)}
+.panel{border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);background:var(--card,#fff);color:var(--card-foreground,#171717);padding:14px}
+.panel+.panel{margin-top:12px}
+.big{font-family:"SBL Greek","Gentium Plus","Times New Roman",serif;font-size:30px;line-height:1.2}
+.chip{display:inline-block;font-family:var(--font-mono,monospace);font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--border,#ddd);margin-left:6px;vertical-align:middle;color:var(--chart-1,#2563eb)}
+.kv{display:grid;grid-template-columns:74px 1fr;gap:3px 8px;margin:10px 0}
+.kv dt{color:var(--muted-foreground,#666)}.kv dd{margin:0}
+.todo{border:1px dashed var(--border,#bbb);border-radius:var(--radius,8px);padding:7px 9px;color:var(--muted-foreground,#666);font-size:12px;margin:8px 0}
+.br{display:grid;grid-template-columns:92px 1fr 30px;gap:6px;align-items:center;margin:3px 0;font-size:12px}
+.br i{display:block;height:8px;border-radius:4px;background:var(--chart-1,#2563eb)}
+.br span:last-child{text-align:right;color:var(--muted-foreground,#666);font-family:var(--font-mono,monospace)}
+.lk{color:var(--chart-1,#2563eb);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.sm{color:var(--muted-foreground,#666);font-size:12px}
+.tr{display:grid;grid-template-columns:38px 1fr;gap:4px 8px;margin:4px 0}
+.tr b{font-family:var(--font-mono,monospace);font-size:11px;color:var(--muted-foreground,#666);padding-top:2px}
+.card{border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);background:var(--card,#fff);color:var(--card-foreground,#171717);padding:12px;margin-bottom:12px}
+.card .top{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:8px}
+.card .ref{font-weight:700;font-size:14px}
+.drawer{margin-top:10px;border-top:1px solid var(--border,#ddd);padding-top:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:560px){.drawer{grid-template-columns:1fr}}
+table.g{width:100%;border-collapse:collapse;margin-bottom:14px}
+table.g th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground,#666);text-align:left;padding:4px 6px;border-bottom:1px solid var(--border,#ddd)}
+table.g td{padding:4px 6px;border-bottom:1px solid var(--border,#eee);vertical-align:baseline}
+table.g tr.r{cursor:pointer}
+table.g tr.same td{background:var(--accent,#eef2ff);color:var(--accent-foreground,#171717)}
+table.g tr.sel td{background:var(--accent,#eef2ff);color:var(--accent-foreground,#171717);font-weight:600}
+table.g td.o{font-family:"SBL Greek","Times New Roman",serif;font-size:17px}
+table.g td.m{font-family:var(--font-mono,monospace);font-size:11px;color:var(--chart-1,#2563eb)}
+table.g td.n{text-align:right;font-family:var(--font-mono,monospace);font-size:11px}
+table.g tr.v td{font-weight:700;background:var(--secondary,#f3f3f3);color:var(--secondary-foreground,#171717)}
+.res{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--border,#eee)}
+.res .o{font-family:"SBL Hebrew","SBL Greek","Times New Roman",serif;font-size:20px;min-width:84px}
+.res .gr{flex:1}
+</style></head><body style="margin:0;background:var(--background,#fff)"><div class="mk">
+<div class="bar"><span class="brand">Interlinear</span><span class="look"><b>light</b></span><span class="seg"><button class="on">Everything</button><button>Old Testament</button><button>New Testament</button></span></div>
+<div class="card"><p class="hd">Hebrew and Greek words the BSB translates "light"</p><div class="res"><span class="o">אֽוֹר׃</span><span class="gr"><b><i>’ō·wr</i></b> <span class="chip">H216</span><br><span class="sm">"light" in 93 of its 121 uses · first at <span class="lk">Genesis 1:3</span></span></span></div><div class="res"><span class="o">φῶς</span><span class="gr"><b><i>phōs</i></b> <span class="chip">G5457</span><br><span class="sm">"light" in 67 of its 72 uses · first at <span class="lk">Matthew 4:16</span></span></span></div><div class="res"><span class="o">לַמָּא֑וֹר</span><span class="gr"><b><i>lam·mā·’ō·wr</i></b> <span class="chip">H3974</span><br><span class="sm">"light" in 17 of its 19 uses · first at <span class="lk">Genesis 1:14</span></span></span></div><div class="res"><span class="o">לְהָאִ֣יר</span><span class="gr"><b><i>lə·hā·’îr</i></b> <span class="chip">H215</span><br><span class="sm">"light" in 14 of its 42 uses · first at <span class="lk">Exodus 13:21</span></span></span></div><div class="res"><span class="o">וְנֹ֥גַֽהּ</span><span class="gr"><b><i>wə·nō·ḡah</i></b> <span class="chip">H5051</span><br><span class="sm">"light" in 5 of its 19 uses · first at <span class="lk">Isaiah 50:10</span></span></span></div><div class="sm" style="margin-top:8px">The form shown is the one most often rendered "light". The table has no dictionary form; that comes with the open dictionary.</div></div>
+<div class="card"><p class="hd">Verses with "light" in the BSB</p><div class="res"><span class="lk" style="min-width:84px">Genesis 1:3</span><span class="gr">And God said, Let there be <b>light</b>, and there was <b>light</b>.</span></div><div class="res"><span class="lk" style="min-width:84px">John 1:4</span><span class="gr">In Him was life, and that life was the <b>light</b> of men.</span></div><div class="res"><span class="lk" style="min-width:84px">John 1:5</span><span class="gr">The <b>Light</b> shines in the darkness, and the darkness has not overcome it.</span></div><div class="sm" style="margin-top:8px">Each opens as an interlinear with the matching word selected.</div></div>
+<div class="card"><p class="hd">The same box also takes</p>
+<div class="res"><span class="lk" style="min-width:84px">John 1:1-5</span><span class="gr">a reference: opens the passage</span></div>
+<div class="res"><span class="lk" style="min-width:84px">G3056</span><span class="gr">a Strong's number: opens the word (331 uses in 318 verses)</span></div>
+<div class="res"><span class="lk" style="min-width:84px">logos / λόγος</span><span class="gr">a Greek or Hebrew word, typed in English letters or its own</span></div></div>
+</div></body></html>
