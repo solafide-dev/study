@@ -14,3 +14,9 @@ import { esc } from "./text.js";
       .join("")}</ul>`;
   box.innerHTML = list("OT") + list("NT");
 })();
+
+// Start in the search box, unless a phone's keyboard would pop up over the page.
+if (window.matchMedia && matchMedia("(pointer: fine)").matches) {
+  const box = document.getElementById("q2");
+  if (box) box.focus();
+}

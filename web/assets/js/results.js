@@ -1,7 +1,9 @@
 // The search page: what the box was given, and the matches.
 import { getBooks, getKeys, getEnglish, getUses, getChapter, getWord, langOf, base } from "./data.js";
 import "./site.js";
-import { esc, splitHighlight, wordingHasWord } from "./text.js";
+import { esc, splitHighlight, splitHighlightWords, wordingHasWord } from "./text.js";
+import { phraseWords, distinct, planSearch, pickKeys, inOrderNear, scoreVerse, stillMatches, intersectVerses } from "./phrase.js";
+import { hasOriginalLetters } from "./text.js";
 import { classifyQuery, buildKeyIndex, matchKeys, englishWords, englishFileFor, filterKeysByTestament } from "./search.js";
 import { referenceHref, formatReference, referenceOrder, splitDataReference, useHref } from "./refs.js";
 
@@ -36,19 +38,19 @@ function referenceCard(ref) {
       ref.problem === "chapter"
         ? `${name} has ${b.verses.length} chapter${b.verses.length === 1 ? "" : "s"}.`
         : `${name} ${ref.chapter} has ${b.verses[ref.chapter - 1]} verses.`;
-    return `<div class="card"><p class="hd">Reference</p><p>${esc(msg)} <a href="${base}/${ref.slug}/">Open ${esc(name)}</a></p></div>`;
+    return `<div class="card"><h2 class="hd">Reference</h2><p>${esc(msg)} <a href="${base}/${ref.slug}/">Open ${esc(name)}</a></p></div>`;
   }
-  return `<div class="card"><p class="hd">Book</p><div class="res"><a class="ref" href="${referenceHref(ref, base)}">${esc(formatReference(ref))}</a><span>the chapters of ${esc(name)}</span></div></div>`;
+  return `<div class="card"><h2 class="hd">Book</h2><div class="res"><a class="ref" href="${referenceHref(ref, base)}">${esc(formatReference(ref))}</a><span>the chapters of ${esc(name)}</span></div></div>`;
 }
 
 async function strongsCard(key) {
   const info = await getWord(key);
-  if (!info) return `<div class="card"><p class="hd">Strong&rsquo;s number</p><p>There is no word numbered ${esc(key)} in the data.</p></div>`;
+  if (!info) return `<div class="card"><h2 class="hd">Strong&rsquo;s number</h2><p>There is no word numbered ${esc(key)} in the data.</p></div>`;
   const keys = await getKeys();
   const e = keys && keys.find((k) => k[0] === key);
   const form = info.lemma || (e && e[1]) || "";
   const tr = info.tr || (e && e[2]) || "";
-  return `<div class="card"><p class="hd">Strong&rsquo;s number</p>${wordRow(
+  return `<div class="card"><h2 class="hd">Strong&rsquo;s number</h2>${wordRow(
     { k: key, lemma: form, tr, gloss: info.gloss || (e && e[3]) || "", n: info.n },
     `${info.n.toLocaleString("en")} uses in ${info.verses.toLocaleString("en")} verses`,
   )}</div>`;
@@ -57,7 +59,7 @@ async function strongsCard(key) {
 function originalCard(text) {
   const hits = matchKeys(state.index, text, { limit: 40, testament: state.scope });
   if (!hits.length) return "";
-  return `<div class="card"><p class="hd">Hebrew and Greek words matching &ldquo;${esc(text)}&rdquo;</p>${hits.map((e) => wordRow(e)).join("")}</div>`;
+  return `<div class="card"><h2 class="hd">Hebrew and Greek words matching &ldquo;${esc(text)}&rdquo;</h2>${hits.map((e) => wordRow(e)).join("")}</div>`;
 }
 
 // One English word: the original words the BSB translates that way, and the verses.
@@ -72,8 +74,8 @@ function englishCard(tok, entries, index) {
     })
     .join("");
   const more = entries.length > top.length ? `<p class="small muted">and ${entries.length - top.length} more words, with fewer uses</p>` : "";
-  return `<div class="card"><p class="hd">Hebrew and Greek words the BSB translates &ldquo;${esc(tok)}&rdquo;</p>${rows}${more}</div>
-<div class="card" id="verses-${index}"><p class="hd">Verses with &ldquo;${esc(tok)}&rdquo; in the BSB</p><p class="empty">Looking&hellip;</p></div>`;
+  return `<div class="card"><h2 class="hd">Hebrew and Greek words the BSB translates &ldquo;${esc(tok)}&rdquo;</h2>${rows}${more}</div>
+<div class="card" id="verses-${index}"><h2 class="hd">Verses with &ldquo;${esc(tok)}&rdquo; in the BSB</h2><p class="empty">Looking&hellip;</p></div>`;
 }
 
 // ---- verses for an English word, found through the uses of its words -----------------------------
@@ -150,9 +152,15 @@ async function paintVerses(vs, index) {
     })
     .join("");
   const more = all.length > shown.length || vs.sources.some((s) => !s.done);
-  el.innerHTML = `<p class="hd">Verses with &ldquo;${esc(vs.tok)}&rdquo; in the BSB</p>${rows || `<p class="empty">No verses found.</p>`}${
+  const keep = el.contains(document.activeElement);
+  el.innerHTML = `<h2 class="hd">Verses with &ldquo;${esc(vs.tok)}&rdquo; in the BSB</h2>${rows || `<p class="empty">No verses found.</p>`}${
     more && shown.length === vs.shown ? `<p class="loadmore"><button type="button" class="btn" data-more="${index}">Show more verses</button></p>` : ""
   }`;
+  if (vs.focusFrom !== undefined) {
+    const link = el.querySelectorAll(".res a.ref")[vs.focusFrom];
+    if (link) link.focus();
+    vs.focusFrom = undefined;
+  }
 }
 
 async function fillFirst(tok, entries) {
@@ -165,9 +173,140 @@ async function fillFirst(tok, entries) {
   }
 }
 
+// ---- several English words ------------------------------------------------------------------------
+
+const PHRASE_PAGE = 25;
+const PHRASE_CHECK = 120; // how many chapters to read the text of, to look for the whole phrase
+const phrase = { focusFrom: undefined, words: [], list: [], shown: PHRASE_PAGE, plan: null, chapters: new Map(), incomplete: [], capped: false };
+
+async function mapPool(items, size, fn) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (next < items.length) await fn(items[next++]);
+    }),
+  );
+}
+
+async function verseText(ref) {
+  const p = splitDataReference(ref);
+  const b = p && state.books.find((x) => x.name === p.book);
+  if (!b) return null;
+  const id = `${b.slug}/${p.chapter}`;
+  if (!phrase.chapters.has(id)) phrase.chapters.set(id, getChapter(b.slug, p.chapter));
+  const ch = await phrase.chapters.get(id);
+  const d = ch && ch.verses.find((x) => x.v === p.verse);
+  return d && d.t ? d.t.bsb : null;
+}
+
+async function runPhrase(words) {
+  const el = document.getElementById("phrase");
+  const uniq = distinct(words);
+  const say = (t) => { if (el) el.querySelector(".empty, .status") && (el.querySelector(".empty, .status").textContent = t); };
+  const files = new Map();
+  await Promise.all(distinct(uniq.map(englishFileFor).filter(Boolean)).map(async (l) => files.set(l, await getEnglish(l))));
+  const infos = uniq.map((tok) => {
+    const f = files.get(englishFileFor(tok));
+    return { tok, entries: f && f[tok] ? filterKeysByTestament(f[tok], state.scope) : [] };
+  });
+  const plan = planSearch(infos);
+  phrase.words = words;
+  phrase.plan = plan;
+  const head = `<h2 class="hd">Verses with &ldquo;${esc(words.join(" "))}&rdquo; in the BSB</h2>`;
+  if (plan.missing.length) {
+    el.innerHTML = head + `<p>The BSB has no verse with ${plan.missing.map((w) => "&ldquo;" + esc(w) + "&rdquo;").join(", ")}${state.scope ? " in that part of the Bible" : ""}, so no verse has all of these words. Words are matched as they are written: <i>love</i>, <i>loves</i> and <i>loved</i> are different words.</p>`;
+    return;
+  }
+  // read the uses of the Hebrew and Greek words behind each word used to find verses
+  const rowsByWord = new Map();
+  phrase.incomplete = [];
+  await Promise.all(
+    plan.sources.map(async (src) => {
+      const { keys, complete } = pickKeys(src.entries);
+      if (!complete) phrase.incomplete.push(src.tok);
+      const rows = [];
+      await Promise.all(
+        keys.map(async ([k]) => {
+          for (let page = 1; page <= 3; page++) {
+            const got = await getUses(k, page);
+            if (!got) break;
+            for (const r of got) rows.push(r);
+            if (got.length < 2000) break;
+          }
+        }),
+      );
+      rowsByWord.set(src.tok, rows);
+    }),
+  );
+  const found = intersectVerses(rowsByWord);
+  const wordIndexes = new Map(words.map((w, i) => [w, words.indexOf(w)]));
+  const cands = [...found.values()].map((c) => ({
+    ref: c.ref,
+    order: referenceOrder(state.books, c.ref),
+    place: Math.min(...[...c.hits.values()].map((p) => p[0])),
+    near: inOrderNear(c.hits, wordIndexes),
+    text: undefined,
+    hits: c.hits,
+  }));
+  cands.sort((a, b) => Number(b.near) - Number(a.near) || a.order - b.order);
+  // read the text of the likeliest verses to find the whole phrase
+  const toCheck = cands.slice(0, PHRASE_CHECK * 3);
+  phrase.capped = cands.length > toCheck.length;
+  let done = 0;
+  const chapterIds = distinct(toCheck.map((c) => { const p = splitDataReference(c.ref); return p ? p.book + " " + p.chapter : c.ref; }));
+  const wanted = new Set(chapterIds.slice(0, PHRASE_CHECK));
+  const check = toCheck.filter((c) => { const p = splitDataReference(c.ref); return p && wanted.has(p.book + " " + p.chapter); });
+  phrase.capped = phrase.capped || cands.length > check.length;
+  await mapPool(check, 8, async (c) => {
+    c.text = await verseText(c.ref);
+    if (++done % 20 === 0) say(`Checking the verses\u2026 ${done} of ${check.length}`);
+  });
+  const kept = cands.filter((c) => stillMatches(c.text, words));
+  for (const c of kept) c.score = scoreVerse({ near: c.near, text: c.text, words });
+  kept.sort((a, b) => b.score - a.score || a.order - b.order);
+  phrase.list = kept;
+  phrase.shown = PHRASE_PAGE;
+  paintPhrase();
+}
+
+async function paintPhrase() {
+  const el = document.getElementById("phrase");
+  if (!el) return;
+  const { words, plan } = phrase;
+  const shown = phrase.list.slice(0, phrase.shown);
+  await Promise.all(shown.filter((c) => c.text === undefined).map(async (c) => { c.text = await verseText(c.ref); }));
+  const label = (s) => (s >= 4 ? "The whole phrase" : s >= 2 ? "The words close together, in order" : "All the words, not together");
+  let html = `<h2 class="hd">Verses with &ldquo;${esc(words.join(" "))}&rdquo; in the BSB</h2>`;
+  const notes = [];
+  if (plan.ignored.length) notes.push(`Very common words are not used to find verses: ${plan.ignored.map((w) => "<i>" + esc(w) + "</i>").join(", ")}. They are still checked in the verse text when it is read.`);
+  if (phrase.incomplete.length) notes.push(`Most, not all, of the Hebrew and Greek words behind ${phrase.incomplete.map((w) => "<i>" + esc(w) + "</i>").join(", ")} were read.`);
+  if (phrase.capped) notes.push("There are many matches; the text of the first ones was read to look for the whole phrase, so a few later verses may be listed lower than they belong.");
+  if (notes.length) html += `<p class="small muted">${notes.join(" ")}</p>`;
+  if (!phrase.list.length) html += `<p class="empty">No verse has all of these words.</p>`;
+  let last = null;
+  for (const c of shown) {
+    const g = label(c.score);
+    if (g !== last) html += `<h3 class="hd group">${g}</h3>`;
+    last = g;
+    const body = c.text
+      ? splitHighlightWords(c.text, words).map(([s, hit]) => (hit ? `<mark>${esc(s)}</mark>` : esc(s))).join("")
+      : `<span class="muted">Text not available</span>`;
+    html += `<div class="res"><a class="ref" href="${esc(useHref(state.books, c.ref, c.place, base))}">${esc(c.ref)}</a><span class="gr">${body}</span></div>`;
+  }
+  if (phrase.list.length > shown.length) html += `<p class="loadmore"><button type="button" class="btn" data-morephrase="1">Show more verses</button> <span class="muted small">${shown.length} of ${phrase.list.length}</span></p>`;
+  else if (phrase.list.length) html += `<p class="small muted">${phrase.list.length} verse${phrase.list.length === 1 ? "" : "s"}.</p>`;
+  el.innerHTML = html;
+  if (phrase.focusFrom !== undefined) {
+    const link = el.querySelectorAll(".res a.ref")[phrase.focusFrom];
+    if (link) link.focus();
+    phrase.focusFrom = undefined;
+  }
+}
+
 // ---- the page ------------------------------------------------------------------------------------
 
 async function run() {
+  if (query) document.title = `${query} · Search · Study`;
   state.books = await getBooks();
   if (!state.books) {
     app.innerHTML = `<h1>Search</h1><p class="note">The search data could not be loaded.</p>`;
@@ -183,6 +322,7 @@ async function run() {
     return;
   }
   app.innerHTML = shell(`<p class="note">Searching&hellip;</p>`);
+  refocus();
   let html = "";
   if (c.type === "reference") {
     html += referenceCard(c.ref);
@@ -196,6 +336,12 @@ async function run() {
   state.keyMap = new Map((keys || []).map((k) => [k[0], k]));
   html += originalCard(text);
   const searches = [];
+  if (!hasOriginalLetters(text) && distinct(phraseWords(text)).length >= 2) {
+    html += `<div class="card" id="phrase"><h2 class="hd">Verses with &ldquo;${esc(phraseWords(text).join(" "))}&rdquo; in the BSB</h2><p class="empty">Looking&hellip;</p></div>`;
+    paint(html, []);
+    runPhrase(phraseWords(text));
+    return;
+  }
   const seen = new Set();
   for (const tok of englishWords(text).filter((t) => t.length > 1)) {
     if (seen.has(tok) || seen.size >= 3) continue;
@@ -211,8 +357,15 @@ async function run() {
   paint(html, searches);
 }
 
+function refocus() {
+  if (state.focusScope === undefined) return;
+  const el = app.querySelector(`[data-scope="${state.focusScope}"]`);
+  if (el) el.focus();
+}
+
 function paint(html, searches) {
   app.innerHTML = shell(html);
+  refocus();
   state.tokens = searches.map((s) => startVerseSearch(s.tok, s.entries));
   searches.forEach((s, i) => {
     fillFirst(s.tok, s.entries);
@@ -220,10 +373,15 @@ function paint(html, searches) {
   });
 }
 
+app.addEventListener("focusin", (e) => {
+  if (!e.target.closest("[data-scope]")) state.focusScope = undefined;
+});
+
 app.addEventListener("click", (e) => {
   const sc = e.target.closest("[data-scope]");
   if (sc) {
     state.scope = sc.dataset.scope;
+    state.focusScope = sc.dataset.scope;
     const u = new URL(location.href);
     if (state.scope) u.searchParams.set("in", state.scope);
     else u.searchParams.delete("in");
@@ -231,9 +389,16 @@ app.addEventListener("click", (e) => {
     run();
     return;
   }
+  if (e.target.closest("[data-morephrase]")) {
+    phrase.focusFrom = phrase.shown;
+    phrase.shown += PHRASE_PAGE;
+    paintPhrase();
+    return;
+  }
   const more = e.target.closest("[data-more]");
   if (more) {
     const i = Number(more.dataset.more);
+    state.tokens[i].focusFrom = state.tokens[i].shown;
     state.tokens[i].shown += VERSE_STEP;
     more.disabled = true;
     paintVerses(state.tokens[i], i);

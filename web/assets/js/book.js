@@ -21,7 +21,7 @@ import { esc } from "./text.js";
     .join("");
   app.innerHTML = `<div class="crumbs">${b.t === "OT" ? "Old" : "New"} Testament</div>
 <h1>${esc(b.name)}</h1>
-<p class="stats">${b.verses.length} chapter${b.verses.length === 1 ? "" : "s"}, ${total.toLocaleString("en")} verses. ${b.t === "OT" ? "Written in Hebrew, with a little Aramaic in places." : "Written in Greek."}</p>
+<p class="stats">${b.verses.length} chapter${b.verses.length === 1 ? "" : "s"}, ${total.toLocaleString("en")} verses. ${b.t === "NT" ? "Written in Greek." : ["ezra", "daniel"].includes(b.slug) ? "Written in Hebrew and Aramaic." : "Written in Hebrew."}</p>
 <ul class="chapters">${chapters}</ul>
 <nav class="pager" aria-label="Books">${prev ? `<a class="btn" rel="prev" href="${base}/${prev.slug}/">&larr; ${esc(prev.name)}</a>` : "<span></span>"}${next ? `<a class="btn" rel="next" href="${base}/${next.slug}/">${esc(next.name)} &rarr;</a>` : "<span></span>"}</nav>`;
 })();
