@@ -1,12 +1,15 @@
 # Sources
 
 Every outside source Study uses, what its license says (quoted from the source itself), and the line the
-site's About page shows to credit it. The rule is in `docs/design.md`: public domain and CC0 are in, CC BY is
-in with credit, CC BY-SA is not used without the maintainer's word, anything non-commercial or no-derivatives
-is out. Each license was read at the address given, on the date given.
+site's About page shows to credit it.
 
-Downloads go to `.cache/` and are never committed. Each file's size and sha256 are recorded in the module that
-reads it; a changed file stops the build with a plain message.
+Study uses only data that is in the public domain or openly licensed. Public domain and CC0 are in. CC BY is in,
+with credit. CC BY-SA, non-commercial and no-derivatives licenses are not used, and neither is anything that is
+only free to read. Each license was read at the address given, on the date given. Study downloads only the
+files a source offers for download.
+
+Each file's size and checksum are recorded, so Study notices if a publisher changes a file, and stops
+until the new file has been looked at. [Building Study](building.md) says how.
 
 ## In use
 
@@ -33,8 +36,7 @@ reads it; a changed file stops the build with a plain message.
 - **License:** public domain, by the same terms page as above (the sentences quoted above name
   MajorityBible.com and "translation tables").
 - **Credit:** "The Majority Standard Bible, MSB, is produced by the Berean Bible Translation Committee. This
-  text of God's Word has been dedicated to the public domain." (The terms page asks for no particular wording;
-  this follows the BSB's.)
+  text of God's Word has been dedicated to the public domain." (The terms page asks for no particular wording.)
 - **Date read:** 2026-12-20.
 
 ### Berean Literal Bible text
@@ -144,5 +146,3 @@ first word Strong's marks in the Hebrew definition, or the first of the King Jam
 - **berean.bible downloads** (https://berean.bible/downloads.htm): the files listed there are Bible texts, the
   concordance, the topical index, outlines and the translation tables. There is no dictionary and no set of
   cross-references.
-
-No CC BY-SA source was found that was better than the ones chosen.

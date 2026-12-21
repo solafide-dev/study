@@ -1,54 +1,67 @@
 # Study
 
-A free interlinear study tool for the Bible, at [study.solafide.dev](https://study.solafide.dev).
+**A free interlinear Bible study tool. [Open Study at study.solafide.dev](https://study.solafide.dev).**
 
-Look up a passage or a word and work with the Hebrew, Aramaic or Greek behind the English: each word's form,
-its Strong's number, every other place it is used, how it is translated elsewhere, cross-references, and the
-verse in three translations (the Berean Standard Bible, the Berean Literal Bible and the Majority Standard
-Bible).
+The Bible was written in Hebrew, Aramaic and Greek. Study shows you those words, one at a time, under the
+English you read. Pick a passage, and every word of the original sits in a small card with its English beside
+it. Select a word and you see what it is, what it means, and every other place it is used.
 
-It is a static website. There are no accounts, no ads and no tracking. Everything in it is public domain or
-openly licensed, and so is the site: the code is MIT, and the data files it builds are documented for anyone
-to use.
+You do not need to know Hebrew or Greek. Study explains each part in plain words.
+
+## What you can do with it
+
+- **Read a passage word by word.** Each word shows the original, how it sounds, its grammar spelled out
+  ("Noun - Nominative Masculine Singular"), its Strong's number and the English the Berean Standard Bible used
+  for it.
+- **Look up a word.** Search for a Strong's number (`G3056`), a Greek or Hebrew word in its own letters or in
+  English letters (`λόγος`, `logos`), or an English word (`light`), and see every place it is used and every way
+  it is translated.
+- **Follow a word through the Bible.** Each word has its own page that lists every use, book by book.
+- **Compare translations.** Each verse is shown in the Berean Standard Bible, the Berean Literal Bible and the
+  Majority Standard Bible. In the New Testament you can also read the Majority Standard Bible as its own
+  interlinear.
+- **Follow cross-references.** Each verse lists other passages that speak to it, best first.
+- **Share a link** to a verse or a word, and read it in a light or a dark theme, on a computer or a phone.
+
+## What it is built from
+
+Everything in Study is public domain or openly licensed:
+
+- The Berean Standard Bible, the Berean Literal Bible and the Majority Standard Bible, with the word-by-word
+  tables behind them, are in the public domain.
+- The dictionary is James Strong's of 1890 (public domain), with short meanings from STEP Bible (CC BY 4.0).
+- The cross-references are from OpenBible.info (CC BY 4.0).
+
+Each source, its license and its credit line are in [Sources and licenses](docs/sources.md).
+
+## Free and open
+
+There are no accounts, no ads and no tracking. Study loads nothing from other sites, not even fonts. The only
+thing it remembers is your own settings, and they stay in your browser.
+
+The code is open (MIT) and so is the data. The files the site reads are plain JSON, and
+[The data files](docs/data.md) describes each one, so you can use them in your own project. The code is at
+[github.com/solafide-dev/study](https://github.com/solafide-dev/study).
 
 Study is a [Sola Fide](https://solafide.dev) project.
 
-## Building it
+## The documentation
 
-```sh
-uv run python -m pipeline build
-```
+### Using it
 
-`docs/design.md` says how it is put together.
+| Guide | What it covers |
+| --- | --- |
+| [Using Study](docs/using.md) | Searching, reading a passage word by word, the three views, the study panel, translations, a word's own page, cross-references, sharing a link, and using Study on a phone. Two worked examples. |
 
-Options: `--base /study` builds for a site served from a sub-path, `--out DIR` writes somewhere other than
-`dist/`, and `--sample` builds from the small sample in `fixtures/data/` with no downloads. A full build takes
-under a minute and downloads the sources into `.cache/` the first time.
+### The data
 
-```sh
-uv run python -m pipeline build --sample   # the sample only, no downloads
-uv run python -m pipeline check            # how the verse text built from the words compares with the publisher's
-uv run pytest                              # the tests
-```
+| Guide | What it covers |
+| --- | --- |
+| [Sources and licenses](docs/sources.md) | Every source Study uses, what its license says, how it is credited, and the sources that were looked at and not used. |
+| [The data files](docs/data.md) | Every JSON file the site reads, field by field, for anyone who wants to use the data. |
 
-The data files are written up in [`docs/data.md`](docs/data.md).
+### Working on it
 
-## Working on the site
-
-The site is plain HTML, CSS and JavaScript modules in `web/`, with no framework and no bundler. To see it on
-this computer, with the sample data and no build:
-
-```sh
-uv run python web/dev_server.py
-```
-
-then open http://127.0.0.1:8000/john/1/. The server fills the page placeholders for any address in
-`docs/design.md`. It is for development only; the real site is built by the command above.
-
-The logic that does not need a browser (reading a reference such as `jn 3:16` or `1 cor 13`, matching a search,
-ignoring accents and vowel points) is in `web/assets/js/refs.js`, `search.js` and `text.js`, which run in the
-browser and under Node. Run its tests with Node 18 or newer, no packages needed:
-
-```sh
-node --test tests/web/*.test.mjs
-```
+| Guide | What it covers |
+| --- | --- |
+| [Building Study](docs/building.md) | Running the tests, building the site on your own computer, how it is published, what to do when a source file changes, and how the repository is laid out. |
