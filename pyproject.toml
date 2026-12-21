@@ -1,0 +1,13 @@
+[project]
+name = "study"
+version = "0.1.0"
+description = "A free interlinear study tool for the Bible, built from public-domain and open data."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

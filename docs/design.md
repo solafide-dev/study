@@ -91,6 +91,36 @@ One command builds everything: `uv run python -m pipeline build` writes `dist/` 
 work on the site. Downloads go to `.cache/` (not committed), each checked against a recorded size and sha256;
 a changed source file stops the build with a plain message.
 
+## Pages
+
+`web/` holds one template for each kind of page, and the build stamps a copy at every address:
+
+| Template | Stamped at |
+| --- | --- |
+| `web/index.html` | `/` |
+| `web/search.html` | `/search/` |
+| `web/about.html` | `/about/` |
+| `web/book.html` | `/<book>/` for each of the 66 books |
+| `web/chapter.html` | `/<book>/<chapter>/` for each of the 1,189 chapters |
+| `web/word.html` | `/word/<key>/` for each key |
+| `web/404.html` | `/404.html` |
+| `web/assets/` | copied to `/assets/` as it is (CSS, JavaScript modules, fonts, images) |
+
+A template is plain HTML with these placeholders, which the build fills. Nothing else is rewritten.
+
+| Placeholder | Filled with |
+| --- | --- |
+| `{{base}}` | The base path with no slash at the end: empty at a site's root, `/study` under a sub-path. Write every link as `{{base}}/john/1/` and every asset as `{{base}}/assets/app.js`. |
+| `{{title}}` | The page's title, for example `John 1` or `λόγος (G3056)`. |
+| `{{description}}` | One sentence for search engines and link previews. |
+| `{{book}}`, `{{book_name}}`, `{{chapter}}` | On a book or chapter page: `john`, `John`, `1`. |
+| `{{key}}` | On a word page: `G3056`. |
+| `{{static}}` | Plain HTML of the page's substance, written by the build, for search engines and for a browser with JavaScript off: on a chapter page each verse's reference, BSB text and words (as written, how each sounds, its wording); on a word page the summary and the first uses; on a book page the links to its chapters. The template puts it inside the element the JavaScript takes over, so the JavaScript replaces it. |
+
+The JavaScript reads the page's facts from attributes the template sets on `<html>`
+(`data-base="{{base}}" data-book="{{book}}" data-chapter="{{chapter}}" data-key="{{key}}"`) and fetches its
+data from `{{base}}/data/...`.
+
 ## The data files
 
 All JSON, UTF-8, under `data/`. Short keys because there are about 750,000 words. `fixtures/data/` holds real
