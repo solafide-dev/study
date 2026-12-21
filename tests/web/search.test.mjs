@@ -129,3 +129,15 @@ test("an English word's keys narrowed to one testament", () => {
   assert.deepEqual(filterKeysByTestament(e, "NT"), [["G5457", 67]]);
   assert.deepEqual(filterKeysByTestament(e, ""), e);
 });
+
+test("where the search box sends the reader", async () => {
+  const { destinationFor, searchHref } = await import("../../web/assets/js/search.js");
+  assert.equal(destinationFor("John 3:16", books, "/study"), "/study/john/3/#v16");
+  assert.equal(destinationFor("jn 3", books), "/john/3/");
+  assert.equal(destinationFor("g3056", books), "/word/g3056/");
+  assert.equal(destinationFor("john", books), null);
+  assert.equal(destinationFor("john 99", books), null);
+  assert.equal(destinationFor("light", books), null);
+  assert.equal(searchHref(" light ", "/study"), "/study/search/?q=light");
+  assert.equal(searchHref("λόγος"), "/search/?q=%CE%BB%CF%8C%CE%B3%CE%BF%CF%82");
+});

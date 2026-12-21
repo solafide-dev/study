@@ -1,6 +1,6 @@
 // Working out what a search box entry means, and matching it. No browser features used.
 import { fold, hasOriginalLetters } from "./text.js";
-import { parseReference } from "./refs.js";
+import { parseReference, referenceHref } from "./refs.js";
 
 // "G3056", "g 3056", "H7225", "strong's g3056" -> "G3056". Otherwise null.
 export function parseStrongs(input) {
@@ -74,4 +74,17 @@ export function filterKeysByTestament(entries, testament) {
   if (testament === "OT") return entries.filter(([k]) => k[0] === "H");
   if (testament === "NT") return entries.filter(([k]) => k[0] === "G");
   return entries;
+}
+
+// Where the search box should send the reader, or null when it should show results.
+//   a reference with a chapter -> the passage;  a Strong's number -> the word;  anything else -> null
+export function destinationFor(input, books, base = "") {
+  const c = classifyQuery(input, books);
+  if (c.type === "strongs") return `${base}/word/${c.key.toLowerCase()}/`;
+  if (c.type === "reference" && c.ref.chapter !== null && !c.ref.problem) return referenceHref(c.ref, base);
+  return null;
+}
+
+export function searchHref(input, base = "") {
+  return `${base}/search/?q=${encodeURIComponent(String(input).trim())}`;
 }

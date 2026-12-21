@@ -20,3 +20,23 @@ uv run python -m pipeline build
 ```
 
 `docs/design.md` says how it is put together.
+
+## Working on the site
+
+The site is plain HTML, CSS and JavaScript modules in `web/`, with no framework and no bundler. To see it on
+this computer, with the sample data and no build:
+
+```sh
+uv run python web/dev_server.py
+```
+
+then open http://127.0.0.1:8000/john/1/. The server fills the page placeholders for any address in
+`docs/design.md`. It is for development only; the real site is built by the command above.
+
+The logic that does not need a browser (reading a reference such as `jn 3:16` or `1 cor 13`, matching a search,
+ignoring accents and vowel points) is in `web/assets/js/refs.js`, `search.js` and `text.js`, which run in the
+browser and under Node. Run its tests with Node 18 or newer, no packages needed:
+
+```sh
+node --test tests/web/
+```

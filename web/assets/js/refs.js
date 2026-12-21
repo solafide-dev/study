@@ -263,3 +263,11 @@ export function referenceOrder(books, text) {
   const i = books.findIndex((b) => b.name === p.book);
   return i * 1e7 + p.chapter * 1e3 + p.verse;
 }
+
+// The address of one use of a word, with that word selected: "John 1:1", place 5 -> /john/1/#v1.5
+export function useHref(books, text, place, base = "") {
+  const p = splitDataReference(text);
+  const b = p && books.find((x) => x.name === p.book);
+  if (!b) return null;
+  return `${base}/${b.slug}/${p.chapter}/#v${p.verse}${place ? "." + place : ""}`;
+}
