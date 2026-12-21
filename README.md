@@ -50,5 +50,5 @@ ignoring accents and vowel points) is in `web/assets/js/refs.js`, `search.js` an
 browser and under Node. Run its tests with Node 18 or newer, no packages needed:
 
 ```sh
-node --test tests/web/
+node --test tests/web/*.test.mjs
 ```

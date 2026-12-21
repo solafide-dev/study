@@ -33,7 +33,7 @@ jobs:
       - name: Test
         run: |
           uv run pytest -q
-          node --test tests/web/
+          node --test tests/web/*.test.mjs
       - name: Build
         run: uv run python -m pipeline build --base "${{ steps.pages.outputs.base_path }}"
       - uses: actions/upload-pages-artifact@v3
