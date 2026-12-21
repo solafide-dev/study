@@ -2,10 +2,10 @@
 
 Study is built from data files, and you can use them yourself. They are plain JSON (UTF-8), served from the
 site under `/data/`, for example https://study.solafide.dev/data/ch/john/1.json. They are not an API with
-promises about stability; the shapes are described here and in `docs/design.md`, and a change to a shape is
-made in both.
+promises about stability; the shapes are described here.
 
-To make your own copy, run `uv run python -m pipeline build`. It writes `dist/data/`.
+To make your own copy, run `uv run python -m pipeline build`. It writes `dist/data/`. [Building Study](building.md)
+says how.
 
 ## Words and terms
 
@@ -109,7 +109,7 @@ One word (one Strong's number): `word/g3056.json`.
 }
 ```
 
-`lemma`, `tr`, `gloss`, `def` and `src` come from a dictionary and are left out for a key it does not have.
+`lemma`, `tr`, `gloss`, `def` and `src` come from a dictionary and are left out for a key it does not have. `src` says where they come from: `strongs+step` is Strong's definition with a short meaning and sound from STEP Bible, and `strongs` is Strong's alone.
 `n` is how many times the word is used and `verses` is in how many verses. `r` is every way the BSB
 translates it, with its count, most common first. `pages` is how many files of uses there are.
 
@@ -156,10 +156,11 @@ Each pair is a key and how many times that key's wording contains the word, most
 | `msb/` | Majority Standard Bible New Testament tables, https://majoritybible.com/msb_nt_tables.tsv | Public domain |
 | `t.msb` | Majority Standard Bible text, https://majoritybible.com/msb.txt | Public domain |
 | `word/` and `search/` | Made by the build from the tables above | Public domain, with the sources |
-| The dictionary fields (`lemma`, `tr`, `gloss`, `def`, `src`) and `x` | See `docs/sources.md` | See `docs/sources.md` |
+| `lemma`, `tr`, `gloss`, `def` in `word/` | Strong's dictionary of 1890, with short meanings and how a word sounds from the STEP Bible lexicons; see [Sources and licenses](sources.md) | Public domain, CC0 and CC BY 4.0 |
+| `x` in `ch/` | OpenBible.info cross-references; see [Sources and licenses](sources.md) | CC BY 4.0 |
 
 The Berean and Majority texts and tables were dedicated to the public domain on April 30, 2023
-(https://berean.bible/terms.htm). `docs/sources.md` quotes each license with its address and the date it was
+(https://berean.bible/terms.htm). [Sources and licenses](sources.md) quotes each license with its address and the date it was
 read.
 
 ## Size
