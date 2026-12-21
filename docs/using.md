@@ -174,6 +174,21 @@ Everything works on a phone. The page always uses the Cards view, and the view b
 select a word, the study panel opens inside the verse, under its cards. The search box, the order buttons and
 the BSB / MSB switch are all there.
 
+## With a keyboard
+
+You can use Study without a mouse.
+
+| Key | What it does |
+| --- | --- |
+| `/` | Jumps to the search box from anywhere on the page. |
+| `Tab` | Moves between the parts of the page: the search box, the buttons, the passage, the study panel's links. The passage is one stop; once you are in it, use the keys below. |
+| Arrow keys | Move from word to word, and up and down between lines and verses. |
+| `Home`, `End` | Go to the first or the last word of the verse. |
+| `Page Down`, `Page Up` | Go to the next or the previous verse. |
+| `Enter` or `Space` | Selects the word or the verse number you are on. |
+| `P` | Moves to the study panel for what you selected. |
+| `Esc` | In the study panel, goes back to the word you selected. |
+
 ## Remembered in your browser
 
 Study remembers your choices of view, English or original order, BSB or MSB, and light or dark. They are kept in

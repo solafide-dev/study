@@ -44,8 +44,8 @@ def test_static_text_has_the_reference_text_and_words_and_is_escaped(tmp_path):
     text = (tmp_path / "dist" / "john" / "1" / "index.html").read_text(encoding="utf-8")
     assert '<a href="#v1">John 1:1</a> In the &lt;beginning&gt; &amp; more.' in text
     assert '<h2>The Beginning</h2>' in text
-    assert '<span lang="el">Ἐν</span> <i>En</i> In' in text
-    assert '<span lang="el">ὁ</span> <i>ho</i> </li>' in text  # `-` is not shown as a wording
+    assert '<span lang="grc">Ἐν</span> <i>En</i> In' in text
+    assert '<span lang="grc">ὁ</span> <i>ho</i> </li>' in text  # `-` is not shown as a wording
 
 
 def test_hebrew_words_are_marked_right_to_left(tmp_path):

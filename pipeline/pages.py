@@ -120,7 +120,7 @@ class Pages:
         elif testament == "OT":
             lang, direction = "he", ' dir="rtl"'
         else:
-            lang, direction = "el", ""
+            lang, direction = "grc", ""
         wording = word["en"] if word["en"] not in ("-", ". . .", "vvv") else ""
         return (
             f'<li><span lang="{lang}"{direction}>{esc(word["w"])}</span> '
