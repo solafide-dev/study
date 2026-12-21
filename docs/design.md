@@ -89,7 +89,16 @@ every link and every data fetch goes through one base-path setting. Nothing hard
 One command builds everything: `uv run python -m pipeline build` writes `dist/` (the pages from `web/` plus
 `dist/data/`). `uv run python -m pipeline build --sample` builds from `fixtures/data/` with no downloads, for
 work on the site. Downloads go to `.cache/` (not committed), each checked against a recorded size and sha256;
-a changed source file stops the build with a plain message.
+a changed source file stops the build with a plain message. Options: `--base /study` (the base path, empty by
+default), `--out DIR` (default `dist/`) and `--web DIR` (the folder of templates, default `web/`). When a
+template is not in `web/` the build says which and still writes the data. `uv run python -m pipeline check`
+compares the verse text put together from the words with the publisher's text.
+
+A full build takes about 40 seconds on a laptop (the BSB table is read once, in one pass). With the pages it
+writes about 44,000 files and 206 MB (`dist/data/` is 133 MB, of which the chapters are 82 MB, the MSB 18 MB,
+the words and their uses 31 MB and the search files 3 MB). The biggest files are `search/keys.json`
+(880 KB), the chapter Psalm 119 (234 KB) and a word's page of 2,000 uses (about 130 KB). The limit for a
+GitHub Pages site is 1 GB, so the shapes below are kept as they are.
 
 ## Pages
 
@@ -161,9 +170,14 @@ examples of each: read those alongside this.
 }
 ```
 
-- `hdg` is the section heading that starts at this verse, when there is one. `xr` is the BSB's own
+- `hdg` is the section heading that starts at this verse, when there is one. A heading with two parts
+  (Song of Solomon: `The Bride and Her Beloved` then `The Bridegroom`) is joined with ` / `. Headings in the
+  middle of a verse (who is speaking) are not kept. `xr` is the BSB's own
   cross-references for that section (they come with the heading). Both are left out when empty.
-- `t` is the verse as plain text in each translation.
+- `t` is the verse as plain text in each translation: `bsb` and `blb` always, `msb` when the MSB has that
+  verse. The MSB puts the doxology at Romans 14:24-26, where the BSB has it at 16:25-27, so `t.msb` is left
+  out of Romans 16:25-27 and `msb/romans/14.json` has 26 verses (see "The MSB table" below). `t.bsb` is the
+  publisher's own text, `bsb.txt` (see "Where `t.bsb` comes from").
 - `fn` is the BSB's footnotes for the verse, as plain text. Left out when there are none.
 - `x` is cross-references for the verse from the open cross-reference set, best first, at most 20. Left out
   when there are none or the set is not built in.
@@ -175,13 +189,19 @@ examples of each: read those alongside this.
   - `k`: the key. Left out for the few words with no Strong's number.
   - `en`: what the BSB made of this word, as in the table, trimmed. It can be `-` (not translated), `. . .`
     or `vvv` (translated together with a neighbour), have `[the]` (words supplied) or `{has}` in it.
-  - `p`: punctuation after it. `bq` / `eq`: quote marks before and after, only when present.
+  - `p`: punctuation after it, as the table has it (it can include a closing quote, `.’”`). `bq` / `eq`:
+    quote marks before and after, only when present. `eq` is what the table's `endQ` and `End text` columns
+    hold after the word: closing quote marks, and in a few places a dash, a question mark or a bracket.
+    A bracketed quote the published text leaves out (`[’’]`) is not kept.
   - `l`: `"A"` only on an Aramaic word.
 
 ### `data/msb/<book>/<chapter>.json` (the MSB interlinear, New Testament only)
 
 The same shape, from the MSB New Testament tables, without `t`, `x` and `xr` (the page takes those from the
-BSB file).
+BSB file). The chapters and verses are the MSB's own: Romans 14 has 26 verses and Romans 16 has 24. The long
+form `pl` is written out by the build and `tr` is spelled from the Greek, because the table has neither in
+the BSB's style; `ps` is the table's own short code, which is written differently from the BSB's (see "The
+MSB table").
 
 ### `data/word/<key>.json`
 
@@ -196,8 +216,9 @@ BSB file).
 ```
 
 `lemma`, `tr`, `gloss`, `def` and `src` come from the dictionary and are left out when it has no entry.
-`r` is every way the BSB translates it with its count, most first (lower case, `-`, `. . .` and `vvv` left
-out). The uses are in `data/word/<key>.<page>.json`, pages from 1, at most 2,000 uses a page, in Bible order:
+`r` is every way the BSB translates it with its count, most first (lower case, `-`, `. . .`, `vvv` and an
+empty wording left out; brackets and braces stay, so `[when]` and `when` are two entries; entries with the
+same count are in the order they first appear in the Bible). The uses are in `data/word/<key>.<page>.json`, pages from 1, at most 2,000 uses a page, in Bible order:
 
 ```json
 [["John 1:1", 5, "Λόγος", "N-NMS", "Word"]]
@@ -208,14 +229,16 @@ out). The uses are in `data/word/<key>.<page>.json`, pages from 1, at most 2,000
 ### `data/search/keys.json`
 
 Every key, for the search box: `[["G3056", "λόγος", "logos", "word", 331]]` (key, dictionary form, sound in
-plain English letters, gloss, count). Where the dictionary has no entry, the most common written form and its
-sound stand in.
+plain English letters, gloss, count). Where the dictionary has no entry, the most common written form, its sound as the BSB table spells it, and
+the most common translation stand in. Greek keys come first, then Hebrew, each in number order.
 
 ### `data/search/en/<letter>.json`
 
 English words to the keys the BSB translates with them: `{"light": [["H216", 93], ["G5457", 67]]}`. Lower
-case, one file per first letter, words of the wording split on spaces with brackets and braces removed.
-Verses for an English word are found through those keys' uses.
+case, one file per first letter, words of the wording split on spaces with brackets and braces removed and
+quote marks and dashes taken off the ends of a word. A word starts with a letter a to z and may have `’`, `-`
+or `…` in it; anything else is left out. A key is counted once for each time the word is in one of its
+wordings, and the keys are most first. Verses for an English word are found through those keys' uses.
 
 ### Between the pipeline's parts
 
@@ -230,9 +253,10 @@ is there and skips when it is not:
 | What | Where | License |
 | --- | --- | --- |
 | BSB translation tables | https://bereanbible.com/bsb_tables.tsv (about 85 MB; sha256 `aa2a9a0f004d015738cd1839c7c56c3be2549e0d4f4537090c2017268c223c60` on 2026-12-20) | Public domain |
-| MSB New Testament tables | https://majoritybible.com/msb_nt_tables.tsv (about 17 MB) | Public domain |
-| MSB text | https://majoritybible.com/msb.txt (Windows-1252, not UTF-8) | Public domain |
-| BLB text | https://literalbible.com/blb.txt (a draft, all 66 books) | Public domain |
+| BSB text | https://bereanbible.com/bsb.txt (4.3 MB; UTF-8 with a byte order mark; one verse a line; sha256 `2ac3af1de52d4e68261cba91d85c320b7eadc6560e830d99e591767b8ff5ca96` on 2026-12-20) | Public domain |
+| MSB New Testament tables | https://majoritybible.com/msb_nt_tables.tsv (16.8 MB; sha256 `3a59f5633d28a0cc8c6c5ceca85531432837e7e8a377225e3280c7d42e48204a` on 2026-12-20) | Public domain |
+| MSB text | https://majoritybible.com/msb.txt (Windows-1252, not UTF-8; sha256 `99ca452c23fb901a0f5a814b16d9a52fd61015e2e80987d9bf26dfb2ea850d24` on 2026-12-20) | Public domain |
+| BLB text | https://literalbible.com/blb.txt (a draft, all 66 books; sha256 `b67993a8231a3043b0770cb265829270cade559f495a8fbb12825693762b95bf` on 2026-12-20; the publisher says it will be updated, and the build stops when it is) | Public domain |
 | Dictionary | to be chosen (`docs/sources.md`) | must be public domain or CC BY |
 | Cross-references | to be chosen (`docs/sources.md`) | must be public domain or CC BY |
 
@@ -240,18 +264,59 @@ The license for the first four: https://berean.bible/terms.htm ("officially dedi
 of April 30, 2023", and its later clarification names translation tables and files from LiteralBible.com and
 MajorityBible.com).
 
-What is known about the BSB table (23 tab-separated columns, about 754,000 rows, one per original word, in
-BSB order):
+What is known about the BSB table (23 tab-separated columns, 754,647 rows in BSB order, of which 443,625 have
+a word and the rest are padding):
 
 - Columns: `Heb Sort`, `Greek Sort`, `BSB Sort`, `Verse` (a running verse number), `Language` (`Hebrew`,
   `Aramaic`, `Greek`), the word, the word again with text-critical marks, `Translit`, `Parsing` (short),
   `Parsing` (long), `Str Heb`, `Str Grk`, `VerseId` (`Genesis 1:1`, **only on the first row of a verse**),
   `Hdg`, `Crossref`, `Par`, `Space`, `begQ`, ` BSB version `, `pnc`, `endQ`, `footnotes`, `End text`.
-- Rows with an empty word column are padding; skip them. One row has language `z`.
-- In the HTML columns (`Hdg`, `Crossref`, `Par`, `footnotes`), `|` stands for a double quote.
+  The header repeats some names, so the build counts columns and does not look them up by name.
+- Rows with an empty word column are padding; skip them. One row has language `z`. A verse can be all
+  padding (Nehemiah 7:68): it then has no words in the chapter file.
+- In the HTML columns (`Hdg`, `Crossref`, `Par`, `footnotes`), `|` stands for a double quote. `Hdg` can be an
+  empty paragraph tag (`<p class=|list2|>`), which is no heading. `begQ` can hold a verse-number mark in
+  Psalm superscriptions, which is dropped.
 - The sort columns run through the whole Bible, not per verse; `o` is the rank within the verse.
-- The MSB table has the same columns under different names (`MT Greek`, `MSB Sort`, ` MSB version `); its
-  parsing and transliteration columns are written differently from the BSB's. Read it before trusting this.
+- `Str Heb` / `Str Grk` are plain numbers; 5,940 Hebrew and 98 Aramaic words have none (no `k`).
+- `End text` is mostly closing quote marks, but in two places (Exodus 38:28, Judges 16:14) it holds more of
+  the English wording, which the build adds to `en`.
+
+### The MSB table
+
+Read in full (219,716 rows, 140,147 with a word, 7,957 verses). It has the same 23 columns, but:
+
+- Column 5 (`MT Greek`) is a running number for the word and column 6 (also `MT Greek`) is the word, where
+  the BSB has the word in column 5 and the word with marks in column 6. There are no text-critical marks,
+  so there is no `wv`.
+- The two `Parsing` columns are the same short code, in the Robinson style: `N-NSM` (case, number, gender),
+  `T-NSM` for the article, `V-PAI-3S`, `V-2AAI-3S`, `CONJ`, `PREP`. The BSB's short codes put gender before
+  number (`N-NMS`, `Art-NMS`). The MSB has no long form, so the build writes it from the code in the BSB's
+  wording (`Noun - Nominative Singular Masculine`) with `pipeline/robinson.py`. All 1,055 codes in the table
+  are written out.
+- `Translit` is a plain-letter scheme: lower case, no accents or breathings, one letter to each Greek letter
+  (`η` is `h`, `ω` is `w`, `χ` is `c`, `θ` is `q`, a final `ς` is `v`): `Ἰησοῦ` is `ihsou`, `γενέσεως` is
+  `genesewv`. The BSB writes `Iēsou`, `geneseōs`. The build spells every MSB word from its Greek in the BSB's
+  way (`pipeline/greek.py`; it agrees with the BSB's own spelling for all but 15 of 19,685 different Greek
+  words in the BSB table, and those 15 are words the BSB table writes with odd capitals).
+- One row (Matthew 23:14) is shifted: its `Translit` cell holds the note `(23:13)` and its `Str Grk` cell
+  holds `ouai`. The word is kept, without a key.
+- The last row has the language `31051` where it should say `Greek`; it is padding.
+- Where the MSB differs from the BSB in verses: it puts the doxology at Romans 14:24-26 and has nothing at
+  16:25-27. The MSB text file (`msb.txt`) does the same. All other verse addresses are the same in the BSB
+  table, the MSB table and the three text files (31,102 each).
+
+### Where `t.bsb` comes from
+
+The BSB table is in pieces, so the verse can be put together from its words: leave out `-`, `. . .` and
+`vvv`, take the brackets and braces off supplied words, and put the quote marks and punctuation where they
+go. `python -m pipeline check` does this and compares with the publisher's text, `bsb.txt`: **31,101 of
+31,102 verses are exactly the same.** The one verse that is not is Nehemiah 7:68, which has no words in the
+table. Before the `End text` column was read, 29,252 matched, because closing quote marks are there.
+
+So the text could come from either. `t.bsb` is taken from `bsb.txt`: it is the publisher's own text, it is
+right for every verse including the one with no words, and the BLB and MSB texts are read the same way. The
+words-from-the-table text is kept only as the check.
 
 ## Writing
 
