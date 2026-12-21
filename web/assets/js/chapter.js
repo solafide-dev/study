@@ -29,17 +29,34 @@ if (!["en", "orig"].includes(state.order)) state.order = "en";
 
 const panelEl = document.createElement("div");
 panelEl.id = "panel";
+panelEl.tabIndex = -1;
+panelEl.setAttribute("role", "region");
+panelEl.setAttribute("aria-label", "Study panel");
 let slotRow = null;
 
 // ---- small helpers -------------------------------------------------------------------------------
 
 const isOT = () => state.book.t === "OT";
 const bookLang = () => (isOT() ? "he" : "grc");
+const languageName = { grc: "Greek", he: "Hebrew", arc: "Aramaic" };
 const wordLang = (w) => (w.l === "A" ? "arc" : bookLang());
 const effectiveView = () => (narrowQuery.matches ? "cards" : state.view);
 const textName = () => state.text.toUpperCase();
 const verseData = (v) => state.bsb.verses.find((x) => x.v === v);
 const href = (path) => `${base}${path}`;
+
+// "Hebrew", "Aramaic", "Hebrew and Aramaic" or "Greek" for the words of one verse, or of the whole chapter.
+function languageOf(verses) {
+  if (!isOT()) return "Greek";
+  const flags = verses.flatMap((d) => wordsOf(d.v)).map((w) => w.l === "A");
+  if (flags.length && flags.every(Boolean)) return "Aramaic";
+  return flags.some(Boolean) ? "Hebrew and Aramaic" : "Hebrew";
+}
+
+function verseTag(v) {
+  const l = languageOf([verseData(v)]);
+  return l === "Hebrew" || l === "Greek" ? "" : `<span class="langtag">${l}</span>`;
+}
 
 function wordsOf(v) {
   if (state.text === "msb" && state.msb) {
@@ -109,7 +126,7 @@ function seg(label, items, current, act) {
 }
 
 function toolbarHtml() {
-  const orig = isOT() ? "Hebrew order" : "Greek order";
+  const orig = `${languageOf(state.bsb.verses)} order`;
   let html = `<div class="toolbar" role="toolbar" aria-label="How to show this passage">`;
   html += `<span class="only-wide">${seg("View", [["desk", "Desk"], ["cards", "Cards"], ["table", "Table"]], state.view, "view")}</span>`;
   html += seg("Word order", [["en", "English order"], ["orig", orig]], state.order, "order");
@@ -136,11 +153,12 @@ function pagerHtml() {
   return `<nav class="pager" aria-label="Chapters">${a(prev, "prev", (t) => `&larr; ${t}`)}${a(next, "next", (t) => `${t} &rarr;`)}</nav>`;
 }
 
+// The button's name is built from its own content, so the Greek or Hebrew is read in its own language:
+// the word, how it sounds, its form in words, its Strong's number, and what the translation made of it.
 function wordButton(v, w, i) {
   const lang = wordLang(w);
-  const label = [w.w, w.tr && `sounds like ${w.tr}`, w.pl, w.k, `BSB: ${wordingText(w)}`].filter(Boolean).join(", ");
-  return `<button type="button" class="w" data-v="${v}" data-i="${i}"${w.k ? ` data-k="${w.k}"` : ""} data-fid="w${v}.${i}" aria-pressed="false" aria-label="${esc(label)}">
-<span class="o" lang="${lang}" dir="${lang === "grc" ? "ltr" : "rtl"}">${esc(w.w)}</span><span class="t">${esc(w.tr || "")}</span><span class="p">${esc(w.ps || "")}</span>${w.k ? `<span class="s">${w.k}</span>` : ""}<span class="e">${wording(w)}</span></button>`;
+  return `<button type="button" class="w" data-v="${v}" data-i="${i}"${w.k ? ` data-k="${w.k}"` : ""} data-fid="w${v}.${i}" aria-pressed="false">
+<span class="o" lang="${lang}" dir="${lang === "grc" ? "ltr" : "rtl"}">${esc(w.w)}</span><span class="sr">, sounds like </span><span class="t">${esc(w.tr || "")}</span><span class="sr">, form: ${esc(w.pl || w.ps || "")}. </span><span class="p" aria-hidden="true">${esc(w.ps || "")}</span>${w.k ? `<span class="sr">Strong's number </span><span class="s">${w.k}</span>` : ""}<span class="sr">, ${esc(textName())}: </span><span class="e">${wording(w)}</span></button>`;
 }
 
 function stripHtml(v) {
@@ -160,7 +178,7 @@ function verseNumber(v) {
 
 function deskHtml() {
   return state.bsb.verses
-    .map((d) => `${headingHtml(d)}<div class="verse" id="v${d.v}">${verseNumber(d.v)}${stripHtml(d.v)}</div>`)
+    .map((d) => `${headingHtml(d)}<div class="verse" id="v${d.v}"><div class="vside">${verseNumber(d.v)}${verseTag(d.v)}</div>${stripHtml(d.v)}</div>`)
     .join("");
 }
 
@@ -168,22 +186,21 @@ function cardsHtml() {
   return state.bsb.verses
     .map((d) => {
       const text = (d.t && (d.t[state.text] || d.t.bsb)) || "";
-      return `${headingHtml(d)}<div class="vcard" id="v${d.v}"><div class="top">${verseNumber(d.v)}<span class="ref">${esc(state.book.name)} ${chapterNo}:${d.v}</span></div>${stripHtml(d.v)}<p class="bsbline">${esc(text)}</p><div class="slot"></div></div>`;
+      return `${headingHtml(d)}<div class="vcard" id="v${d.v}"><div class="top">${verseNumber(d.v)}<span class="ref">${esc(state.book.name)} ${chapterNo}:${d.v}</span>${verseTag(d.v)}</div>${stripHtml(d.v)}<p class="bsbline">${esc(text)}</p><div class="slot"></div></div>`;
     })
     .join("");
 }
 
 function tableHtml() {
-  const head = isOT() ? "Hebrew" : "Greek";
+  const head = languageOf(state.bsb.verses);
   let html = `<div class="tablewrap"><table class="g"><thead><tr><th scope="col" title="The word's number in the verse, as used in the address">#</th><th scope="col">${head}</th><th scope="col">How it sounds</th><th scope="col">Form</th><th scope="col">Strong&rsquo;s</th><th scope="col">${textName()} here</th><th scope="col" style="text-align:right">Uses</th></tr></thead><tbody>`;
   for (const d of state.bsb.verses) {
-    if (d.hdg) html += `<tr class="sec"><td colspan="7">${esc(d.hdg)}</td></tr>`;
+    if (d.hdg) html += `<tr class="sec"><td colspan="7"><h2 class="sec">${esc(d.hdg)}</h2></td></tr>`;
     const text = (d.t && (d.t[state.text] || d.t.bsb)) || "";
-    html += `<tr class="v" id="v${d.v}"><td colspan="7" class="vh">${verseNumber(d.v)}<span class="ref">${esc(state.book.name)} ${chapterNo}:${d.v}</span>${esc(text)}</td></tr>`;
+    html += `<tr class="v" id="v${d.v}"><td colspan="7" class="vh">${verseNumber(d.v)}<span class="ref">${esc(state.book.name)} ${chapterNo}:${d.v}</span>${verseTag(d.v)}${esc(text)}</td></tr>`;
     for (const { w, i } of displayWords(d.v)) {
       const lang = wordLang(w);
-      const label = [w.w, w.tr && `sounds like ${w.tr}`, w.pl, w.k].filter(Boolean).join(", ");
-      html += `<tr class="r" data-v="${d.v}" data-i="${i}"${w.k ? ` data-k="${w.k}"` : ""}><td class="n">${i + 1}</td><td class="o" lang="${lang}"><button type="button" data-v="${d.v}" data-i="${i}" data-fid="w${d.v}.${i}" aria-pressed="false" aria-label="${esc(label)}">${esc(w.w)}</button></td><td><i>${esc(w.tr || "")}</i></td><td>${esc(w.pl || w.ps || "")}</td><td class="m">${w.k || ""}</td><td>${wording(w)}</td><td class="n" data-count="${w.k || ""}"></td></tr>`;
+      html += `<tr class="r" data-v="${d.v}" data-i="${i}"${w.k ? ` data-k="${w.k}"` : ""}><td class="n">${i + 1}</td><td class="o"><button type="button" data-v="${d.v}" data-i="${i}" data-fid="w${d.v}.${i}" aria-pressed="false"><span lang="${lang}" dir="${lang === "grc" ? "ltr" : "rtl"}">${esc(w.w)}</span></button></td><td><i>${esc(w.tr || "")}</i></td><td>${esc(w.pl || w.ps || "")}</td><td class="m">${w.k || ""}</td><td>${wording(w)}</td><td class="n" data-count="${w.k || ""}"></td></tr>`;
     }
   }
   return html + `</tbody></table></div>`;
@@ -195,17 +212,148 @@ function render() {
   const focusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fid : null;
   const scrollY = window.scrollY;
   slotRow = null;
-  app.innerHTML = `${headHtml()}${toolbarHtml()}<div class="layout ${view}" id="layout"><div class="main" id="main">${body}</div><aside class="side" id="side" aria-label="Study panel"></aside></div>${pagerHtml()}<div class="sr" role="status" id="announce"></div>`;
+  app.innerHTML = `${headHtml()}${toolbarHtml()}${keyHintHtml()}<div class="layout ${view}" id="layout"><div class="main" id="main">${body}</div><aside class="side" id="side"></aside></div>${pagerHtml()}<div class="sr" role="status" id="announce"></div>`;
   paintSelection();
   placePanel();
   updatePanel();
   paintRange();
   if (view === "table") fillCounts();
+  setupRoving();
   if (focusId) {
     const el = app.querySelector(`[data-fid="${focusId}"]`);
-    if (el) el.focus({ preventScroll: true });
-    window.scrollTo(0, scrollY);
+    if (el) {
+      el.focus({ preventScroll: true });
+      window.scrollTo(0, scrollY);
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: "center" });
+    }
   }
+}
+
+// ---- keyboard ------------------------------------------------------------------------------------
+// The words and verse numbers are one group with one tab stop; the arrow keys move between them.
+
+const NAV = "#main .w, #main .vn, #main td.o button";
+let navCurrent = null; // data-fid of the item that has the tab stop
+
+function navItems() {
+  return [...app.querySelectorAll(NAV)].filter((el) => el.offsetParent !== null);
+}
+
+function setupRoving() {
+  const items = navItems();
+  for (const el of items) el.tabIndex = -1;
+  const sel = state.sel;
+  const wanted =
+    (navCurrent && items.find((el) => el.dataset.fid === navCurrent)) ||
+    (sel.v !== null && items.find((el) => el.dataset.fid === (sel.i !== null ? `w${sel.v}.${sel.i}` : `vn${sel.v}`))) ||
+    items[0];
+  if (wanted) {
+    wanted.tabIndex = 0;
+    navCurrent = wanted.dataset.fid;
+  }
+}
+
+app.addEventListener("focusin", (e) => {
+  const el = e.target.closest && e.target.closest(NAV);
+  if (!el) return;
+  const old = navCurrent && app.querySelector(`[data-fid="${navCurrent}"]`);
+  if (old && old !== el) old.tabIndex = -1;
+  el.tabIndex = 0;
+  navCurrent = el.dataset.fid;
+});
+
+function neighbour(from, dir) {
+  const r = from.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  let best = null;
+  let bestScore = Infinity;
+  for (const el of navItems()) {
+    if (el === from) continue;
+    const b = el.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - cx;
+    const dy = b.top + b.height / 2 - cy;
+    let score;
+    if (dir === "left" || dir === "right") {
+      if (b.top >= r.bottom || b.bottom <= r.top) continue; // not on the same row
+      const d = dir === "right" ? dx : -dx;
+      if (d <= 1) continue;
+      score = d;
+    } else {
+      if (dir === "down" ? b.top < r.bottom - 1 : b.bottom > r.top + 1) continue; // not on another row
+      score = Math.abs(dy) * 4 + Math.abs(dx);
+    }
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  }
+  return best;
+}
+
+function focusPanel() {
+  if (!panelEl.isConnected) {
+    announce("Select a word or a verse number first.");
+    return;
+  }
+  panelEl.focus();
+  panelEl.scrollIntoView({ block: "nearest" });
+}
+
+function focusSelected() {
+  const { v, i } = state.sel;
+  const el = v === null ? null : app.querySelector(i !== null ? `[data-fid="w${v}.${i}"]` : `[data-fid="vn${v}"]`);
+  (el || navItems()[0] || app).focus();
+}
+
+app.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (panelEl.contains(t) || t === panelEl) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      focusSelected();
+    }
+    return;
+  }
+  if (!t.closest || !t.closest(NAV)) return;
+  const dirs = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+  let next = null;
+  if (dirs[e.key]) next = neighbour(t, dirs[e.key]);
+  else if (e.key === "Home" || e.key === "End") {
+    const verse = t.dataset.v;
+    const inVerse = navItems().filter((el) => el.dataset.v === verse);
+    next = e.key === "Home" ? inVerse[0] : inVerse[inVerse.length - 1];
+  } else if (e.key === "PageDown" || e.key === "PageUp") {
+    const nums = navItems().filter((el) => el.classList.contains("vn"));
+    const here = Number(t.dataset.v);
+    next = e.key === "PageDown" ? nums.find((el) => Number(el.dataset.v) > here) : [...nums].reverse().find((el) => Number(el.dataset.v) < here);
+  } else if (e.key === "p" || e.key === "P") {
+    e.preventDefault();
+    focusPanel();
+    return;
+  } else return;
+  e.preventDefault();
+  if (next) {
+    next.focus();
+    next.scrollIntoView({ block: "nearest" });
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
+    const box = document.getElementById("q");
+    if (box) {
+      e.preventDefault();
+      box.focus();
+      box.select();
+    }
+  }
+});
+
+function keyHintHtml() {
+  return `<p class="keyhint small muted"><a class="skiplink" href="#panel" id="topanel">Skip to the study panel</a> Arrow keys move between words and verse numbers. Enter or Space selects. P goes to the panel, Escape comes back. / searches.</p>`;
 }
 
 // ---- selection -----------------------------------------------------------------------------------
@@ -244,7 +392,8 @@ function paintRange() {
   }
 }
 
-function select(v, i, { announceIt = true } = {}) {
+function select(v, i, { announceIt = true, anchor = null } = {}) {
+  const before = anchor ? anchor.getBoundingClientRect().top : null;
   state.sel = { v, i };
   state.range = null;
   paintSelection();
@@ -252,6 +401,14 @@ function select(v, i, { announceIt = true } = {}) {
   placePanel();
   updatePanel();
   writeAddress();
+  if (before !== null) {
+    // keep what was tapped where it was, when a panel opens or closes above it
+    const moved = anchor.getBoundingClientRect().top - before;
+    if (Math.abs(moved) > 1) window.scrollBy(0, moved);
+    if (effectiveView() === "cards" && panelEl.isConnected && panelEl.getBoundingClientRect().top > innerHeight - 60) {
+      window.scrollBy({ top: panelEl.getBoundingClientRect().top - innerHeight * 0.5, behavior: "smooth" });
+    }
+  }
   if (announceIt) {
     const w = currentWord();
     announce(w ? `${w.w}${w.k ? ", " + w.k : ""}. ${wordingText(w)}.` : `Verse ${v}.`);
@@ -310,7 +467,7 @@ function verseBlock() {
     .filter(([k]) => t[k])
     .map(([k, label]) => `<b>${label}</b><span>${esc(t[k])}</span>`)
     .join("");
-  let html = `<section class="panel" aria-label="Verse"><p class="hd">Verse &middot; ${esc(state.book.name)} ${chapterNo}:${v}</p>`;
+  let html = `<section class="panel" aria-label="Verse"><h3 class="hd">Verse &middot; ${esc(state.book.name)} ${chapterNo}:${v}</h3>`;
   html += rows ? `<div class="trs">${rows}</div>` : "";
   if (d.fn && d.fn.length) {
     html += `<p class="hd">Footnote${d.fn.length > 1 ? "s" : ""}</p><div>${d.fn.map((f) => `<div>${esc(f)}</div>`).join("")}</div>`;
@@ -331,14 +488,15 @@ function verseBlock() {
 function wordBlock() {
   const w = currentWord();
   if (!w) {
-    return `<section class="panel" aria-label="Word"><p class="hd">Word</p><p class="hint">Select a word to see its form, how it is translated, and every other place it is used.</p></section>`;
+    return `<section class="panel" aria-label="Word"><h3 class="hd">Word</h3><p class="hint">Select a word to see its form, how it is translated, and every other place it is used.</p></section>`;
   }
   const lang = wordLang(w);
-  let html = `<section class="panel" aria-label="Word"><p class="hd">Word</p><div class="wordhead"><span class="big" lang="${lang}" dir="${lang === "grc" ? "ltr" : "rtl"}">${esc(w.w)}</span>`;
+  let html = `<section class="panel" aria-label="Word"><h3 class="hd">Word</h3><div class="wordhead"><span class="big" lang="${lang}" dir="${lang === "grc" ? "ltr" : "rtl"}">${esc(w.w)}</span>`;
   if (w.k) html += `<a class="chip" href="${href(`/word/${w.k.toLowerCase()}/`)}" title="Open the page for this word">${w.k}</a>`;
   html += `</div>`;
   if (w.tr) html += `<div class="small muted">sounds like <i>${esc(w.tr)}</i></div>`;
   html += `<dl class="kv">`;
+  html += `<dt>Language</dt><dd>${languageName[lang]}</dd>`;
   if (w.pl) html += `<dt>Form</dt><dd>${esc(w.pl)}</dd>`;
   html += `<dt>${textName()} here</dt><dd><b>${wording(w)}</b>${w.en && w.en.trim() === "-" ? ` <span class="muted">(not translated)</span>` : ""}</dd>`;
   html += `</dl>`;
@@ -374,7 +532,7 @@ async function fillWordMore(key, token) {
   if (info.r && info.r.length) {
     const top = info.r.slice(0, 8);
     const max = top[0][1] || 1;
-    html += `<div class="bars" aria-label="How it is translated">${top
+    html += `<div class="bars" role="group" aria-label="How it is translated">${top
       .map(([text, n]) => `<div class="br"><span class="t" title="${esc(text)}">${esc(text)}</span><i style="width:${Math.max(3, Math.round((100 * n) / max))}%"></i><span class="n">${n}</span></div>`)
       .join("")}</div>`;
     if (info.r.length > top.length) html += `<div class="small muted">and ${info.r.length - top.length} other wordings</div>`;
@@ -435,6 +593,11 @@ function scrollToSelection() {
 // ---- events --------------------------------------------------------------------------------------
 
 app.addEventListener("click", async (e) => {
+  if (e.target.closest("#topanel")) {
+    e.preventDefault();
+    focusPanel();
+    return;
+  }
   const act = e.target.closest("[data-act]");
   if (act) {
     const { act: kind, val } = act.dataset;
@@ -462,13 +625,12 @@ app.addEventListener("click", async (e) => {
   }
   const verseBtn = e.target.closest("[data-verse]");
   if (verseBtn) {
-    select(Number(verseBtn.dataset.v), null);
+    select(Number(verseBtn.dataset.v), null, { anchor: verseBtn });
     return;
   }
   const word = e.target.closest("[data-i]");
   if (word && !e.target.closest("a")) {
-    select(Number(word.dataset.v), Number(word.dataset.i));
-    if (word.tagName === "TR") word.scrollIntoView({ block: "nearest" });
+    select(Number(word.dataset.v), Number(word.dataset.i), { anchor: word });
   }
 });
 

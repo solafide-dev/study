@@ -29,7 +29,7 @@ function barsHtml() {
   return `<h2 class="hd">How the BSB translates it</h2><div class="bars">${shown
     .map(
       ([text, n]) =>
-        `<button type="button" class="br" data-r="${esc(text)}" aria-pressed="${state.filter === text}" title="Show only the uses translated &ldquo;${esc(text)}&rdquo;"><span class="t">${esc(text)}</span><i style="width:${Math.max(3, Math.round((100 * n) / max))}%"></i><span class="n">${n}</span></button>`,
+        `<button type="button" class="br" data-r="${esc(text)}" aria-label="${esc(text)}: ${n} use${n === 1 ? "" : "s"}" aria-pressed="${state.filter === text}" title="Show only the uses translated &ldquo;${esc(text)}&rdquo;"><span class="t">${esc(text)}</span><i style="width:${Math.max(3, Math.round((100 * n) / max))}%"></i><span class="n">${n}</span></button>`,
     )
     .join("")}</div>${
     r.length > shown.length ? `<button type="button" class="btn small" id="allbars">Show all ${r.length} wordings</button>` : ""
@@ -50,7 +50,7 @@ function usesHtml() {
     g.rows.push(u);
   }
   const lang = langOf(key);
-  let html = `<h2 class="hd">Every use</h2>`;
+  let html = `<h2 class="hd" id="useshead" tabindex="-1">Every use</h2>`;
   if (state.filter) {
     html += `<div class="filterbar">Showing uses translated &ldquo;${esc(state.filter)}&rdquo; <button type="button" class="btn small" id="clearfilter">Show all</button></div>`;
   }
@@ -58,7 +58,7 @@ function usesHtml() {
   html += groups
     .map((g, gi) => {
       const open = state.open.has(g.name) || (state.open.size === 0 && gi === 0) || !!state.filter;
-      return `<details class="book" data-book="${esc(g.name)}"${open ? " open" : ""}><summary><span>${esc(g.name)}</span><span class="count">${g.rows.length}</span></summary><table class="uses"><tbody>${g.rows
+      return `<details class="book" data-book="${esc(g.name)}"${open ? " open" : ""}><summary><span>${esc(g.name)}</span><span class="count">${g.rows.length}</span></summary><table class="uses"><thead class="sr"><tr><th scope="col">Verse</th><th scope="col">As written</th><th scope="col">Form</th><th scope="col">BSB wording</th></tr></thead><tbody>${g.rows
         .map((u) => {
           const h = useHref(state.books, u[0], u[1], base);
           return `<tr><td class="f">${h ? `<a href="${esc(h)}">${esc(u[0])}</a>` : esc(u[0])}</td><td class="o" lang="${lang}">${esc(u[2])}</td><td class="f">${esc(u[3])}</td><td>${esc(u[4])}</td></tr>`;
@@ -74,12 +74,16 @@ function usesHtml() {
   return html;
 }
 
-function render() {
+function render(focus) {
   for (const d of app.querySelectorAll("details.book")) {
     if (d.open) state.open.add(d.dataset.book);
     else state.open.delete(d.dataset.book);
   }
   app.innerHTML = `${heading()}<div class="cols"><div>${barsHtml()}</div><div id="uses">${usesHtml()}</div></div>`;
+  if (typeof focus === "function") {
+    const el = focus();
+    if (el) el.focus();
+  }
 }
 
 async function loadNext() {
@@ -96,21 +100,22 @@ async function loadNext() {
 app.addEventListener("click", async (e) => {
   const bar = e.target.closest("[data-r]");
   if (bar) {
-    state.filter = state.filter === bar.dataset.r ? null : bar.dataset.r;
+    const r = bar.dataset.r;
+    state.filter = state.filter === r ? null : r;
     state.open.clear();
-    render();
+    render(() => [...app.querySelectorAll("[data-r]")].find((b) => b.dataset.r === r));
     return;
   }
   if (e.target.closest("#clearfilter")) {
     state.filter = null;
-    render();
+    render(() => document.getElementById("useshead"));
   } else if (e.target.closest("#allbars")) {
     state.showAllBars = true;
-    render();
+    render(() => app.querySelectorAll("[data-r]")[15]);
   } else if (e.target.closest("#more")) {
     e.target.closest("#more").disabled = true;
     await loadNext();
-    render();
+    render(() => document.getElementById("more") || document.getElementById("useshead"));
   }
 });
 
